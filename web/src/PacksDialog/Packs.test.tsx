@@ -588,7 +588,7 @@ describe('Packs', () => {
         PERMISSION_DENIED: 1,
         POSITION_UNAVAILABLE: 2,
         TIMEOUT: 3,
-      } as GeolocationPositionError));
+      }));
       render(<Packs />);
       await screen.findByText('United States');
 
