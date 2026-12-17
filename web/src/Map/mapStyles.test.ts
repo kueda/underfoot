@@ -212,8 +212,10 @@ describe('marsh pattern', () => {
     expect(fading.property).toBe('fill-pattern');
     const { color: pattern, faded: fadedPattern } = fading;
     expect(Object.keys(PATTERNS)).toContain(fadedPattern);
-    expect(lightness(PATTERNS[String(fadedPattern)].color))
-      .toBeGreaterThan(lightness(PATTERNS[String(pattern)].color));
+    // Casts rather than String(): typescript-eslint 8's no-base-to-string effectively never
+    // finishes walking MapLibre's recursive expression types
+    expect(lightness(PATTERNS[fadedPattern as string].color))
+      .toBeGreaterThan(lightness(PATTERNS[pattern as string].color));
   });
 });
 

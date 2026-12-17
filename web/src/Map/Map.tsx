@@ -40,7 +40,7 @@ import { loadPattern, PATTERN_PIXEL_RATIO } from './pattern';
 import { loadMapFromPackData, packStartView } from './util';
 
 // Wrap native fetch to monitor all network requests and log failures
-const originalFetch = window.fetch;
+const originalFetch = window.fetch.bind(window);
 window.fetch = async (...args) => {
   const [resource] = args;
   const url = typeof resource === 'string'
