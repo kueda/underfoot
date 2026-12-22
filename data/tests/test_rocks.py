@@ -171,8 +171,12 @@ def test_load_units_skips_the_mask_for_a_single_source(monkeypatch):
 
 
 def test_load_units_masks_every_source_but_the_last(monkeypatch):
+    # The mask comes from the work tables, the units load_units inserts.
+    # process_source leaves units without a code out of them, like the
+    # unlabeled coastal polygons in of2006_1272_ct, and a later source should
+    # be able to fill those gaps.
     assert mask_calls(monkeypatch, ["first", "second", "third"]) == [
-        ("init", "first"), ("update", "second")
+        ("init", "work_first"), ("update", "work_second")
     ]
 
 

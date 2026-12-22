@@ -370,11 +370,15 @@ def load_units(sources, clean=False, procs=NUM_PROCESSES):
         if idx == len(sources) - 1:
             break
         util.log(f"Updating {MASK_TABLE_NAME}...")
-        # Remove slivers and make it valid
+        # Remove slivers and make it valid. Mask with the units we inserted,
+        # not everything in the source table, which still has the units
+        # without a code, so later sources can fill the gaps they leave.
         if idx == 0:
-            util.initialize_masks_table(MASK_TABLE_NAME, source_table_name, buff=MASK_BUFFER)
+            util.initialize_masks_table(
+                MASK_TABLE_NAME, work_source_table_name, buff=MASK_BUFFER)
         else:
-            util.update_masks_table(MASK_TABLE_NAME, source_table_name, buff=MASK_BUFFER)
+            util.update_masks_table(
+                MASK_TABLE_NAME, work_source_table_name, buff=MASK_BUFFER)
     util.log(f"Database {DBNAME} created with table {FINAL_TABLE_NAME}")
 
 
