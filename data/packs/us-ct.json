@@ -1,26 +1,45 @@
 {
+    "id": "us-ct",
+    "name": "Connecticut (state)",
+    "description": "US state of Connecticut",
     "admin1": "United States",
     "admin2": "Connecticut",
-    "bbox": {
-        "left": -73.7277749999999941,
-        "bottom": 40.9851710000000011,
-        "right": -71.7869940000000071,
-        "top": 42.0505870000000002
-    },
-    "description": "US state of Connecticut",
+    "rock": [
+        "sim3052",
+        "of2006_1272_ct",
+        "sim2784"
+    ],
     "geojson": {
         "$ref": "file://./us-ct.geojson"
     },
-    "id": "us-ct",
-    "name": "Connecticut (state)",
+    "bbox": {
+        "bottom": 40.985171,
+        "left": -73.727775,
+        "right": -71.786994,
+        "top": 42.050587
+    },
     "osm": "http://download.geofabrik.de/north-america/us/connecticut-latest.osm.pbf",
-    "rock": [
-        "of2006_1272_ct"
-    ],
     "water": [
         "nhdplus_h_0108_hu4",
-        "nhdplus_h_0109_hu4",
+        "nhdplus_h_0202_hu4",
+        "nhdplus_h_0203_hu4",
         "nhdplus_h_0110_hu4",
-        "tiger_ct_water"
+        "tiger_water_09013",
+        "tiger_water_09015",
+        "tiger_water_36119",
+        "tiger_water_44003",
+        "tiger_water_25027",
+        "tiger_water_09009",
+        "tiger_water_36079",
+        "tiger_water_25003",
+        "tiger_water_09005",
+        "tiger_water_44009",
+        "tiger_water_25013",
+        "tiger_water_09007",
+        "tiger_water_36027",
+        "tiger_water_09001",
+        "tiger_water_09011",
+        "tiger_water_09003",
+        "tiger_water_44007"
     ]
 }
