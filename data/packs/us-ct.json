@@ -13,10 +13,10 @@
         "$ref": "file://./us-ct.geojson"
     },
     "bbox": {
-        "bottom": 40.985171,
+        "bottom": 40.950943,
         "left": -73.727775,
-        "right": -71.786994,
-        "top": 42.050587
+        "right": -71.787239,
+        "top": 42.050511
     },
     "osm": "http://download.geofabrik.de/north-america/us/connecticut-latest.osm.pbf",
     "water": [
