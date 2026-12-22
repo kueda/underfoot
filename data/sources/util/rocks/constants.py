@@ -767,6 +767,14 @@ REGIONAL_SPANS = {
   "wolfcampian": [298.9, 286.8],
   # Mid-Artinskian to Kungurian
   "leonardian": [286.8, 272.95],
+  # Glacial stages, from https://en.wikipedia.org/wiki/Illinoian and the
+  # informal subdivisions in https://ngmdb.usgs.gov/Geolex/Units/Wisconsinan_11898.html,
+  # which end the Wisconsinan at 10 ka, though it ends with the Pleistocene
+  "illinoian": [0.191, 0.130],
+  "wisconsinan": [0.122, 0.0117],
+  "early wisconsinan": [0.079, 0.065],
+  "middle wisconsinan": [0.065, 0.035],
+  "late wisconsinan": [0.035, 0.0117],
 }
 for span, dates in REGIONAL_SPANS.items():
     SPANS[span] = [d * 1000000 for d in dates]

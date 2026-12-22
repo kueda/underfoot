@@ -92,6 +92,35 @@ def test_ages_from_span_parses_ranges_of_north_american_regional_stages():
     assert max_age == rocks.SPANS["atokan"][0]
 
 
+def test_ages_from_span_parses_glacial_stages():
+    for span in [
+        "Illinoian",
+        "Wisconsinan",
+        "Early Wisconsinan",
+        "Middle Wisconsinan",
+        "Late Wisconsinan"
+    ]:
+        assert_ages_from_span_parses_span(span)
+
+
+def test_ages_from_span_parses_late_wisconsinan_as_part_of_wisconsinan():
+    min_age, max_age, _ = rocks.ages_from_span("Late Wisconsinan")
+    assert min_age == rocks.SPANS["wisconsinan"][1]
+    assert max_age < rocks.SPANS["wisconsinan"][0]
+
+
+def test_ages_from_span_parses_ranges_of_glacial_stages():
+    min_age, max_age, _ = rocks.ages_from_span("Illinoian-Late Wisconsinan")
+    assert min_age == rocks.SPANS["late wisconsinan"][1]
+    assert max_age == rocks.SPANS["illinoian"][0]
+
+
+def test_ages_from_span_parses_ranges_from_glacial_stages_into_the_holocene():
+    min_age, max_age, _ = rocks.ages_from_span("Late Wisconsinan-Early Holocene")
+    assert min_age == rocks.SPANS["early holocene"][1]
+    assert max_age == rocks.SPANS["late wisconsinan"][0]
+
+
 def test_ages_from_span_treats_latest_like_late():
     min_age, max_age, _ = rocks.ages_from_span("middle Pleistocene to latest Pliocene")
     assert min_age == rocks.SPANS["middle pleistocene"][1]
