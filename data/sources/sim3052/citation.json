@@ -1,0 +1,19 @@
+[
+  {
+    "type": "map",
+    "publisher": "U.S. Geological Survey",
+    "scale": "1:24000",
+    "title": "Bedrock geologic map of the Old Lyme quadrangle, New London and Middlesex Counties, Connecticut (Scientific Investigations Map 3052)",
+    "URL": "https://pubs.usgs.gov/sim/3052/",
+    "DOI": "10.3133/sim3052",
+    "author": [
+      {"family": "Walsh", "given": "G.J."},
+      {"family": "Scott", "given": "R.B."},
+      {"family": "Aleinikoff", "given": "J.N."},
+      {"family": "Armstrong", "given": "T.R."}
+    ],
+    "issued": {
+      "date-parts": [["2009"]]
+    }
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "type": "map",
+    "publisher": "U.S. Geological Survey",
+    "scale": "1:125000",
+    "title": "Quaternary geologic map of Connecticut and Long Island Sound basin (Scientific Investigations Map 2784)",
+    "URL": "https://pubs.usgs.gov/sim/2005/2784/",
+    "DOI": "10.3133/sim2784",
+    "author": [
+      {"family": "Stone", "given": "J.R."},
+      {"family": "Schafer", "given": "J.P."},
+      {"family": "London", "given": "E.H."},
+      {"family": "DiGiacomo-Cohen", "given": "M.L."},
+      {"family": "Lewis", "given": "R.S."},
+      {"family": "Thompson", "given": "W.B."}
+    ],
+    "issued": {
+      "date-parts": [["2005"]]
+    },
+    "note": "Digital data from the Connecticut Department of Energy and Environmental Protection (https://geodata.ct.gov/datasets/CTDEEP::quaternary-geology). Modified for Underfoot: reprojected, merged by map unit, and simplified for display",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  }
+]
