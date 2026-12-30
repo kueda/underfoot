@@ -464,6 +464,31 @@ def override_metadata_from_csv(infile_path, overrides_path):
     return outfile_path
 
 
+def _warn_about_case_only_matches(
+    polygons_path, layer, polygons_join_col, metadata_path, metadata_join_col
+):
+    """Flag codes the old join matched but that now lose their metadata.
+
+    Check the source fields before the join drops them. The pack builder
+    discards polygons without a metadata code.
+    """
+    spellings = {}
+    with open(metadata_path, encoding="utf-8") as metadata:
+        for row in csv.DictReader(metadata):
+            if code := row[metadata_join_col]:
+                spellings.setdefault(code.casefold(), set()).add(code)
+    with fiona.open(polygons_path, layer=layer, ignore_geometry=True) as polygons:
+        # Field names, unlike their values, are case-insensitive in SQL.
+        field = next(name for name in polygons.schema["properties"]
+                     if name.lower() == polygons_join_col.lower())
+        codes = {feature["properties"][field] for feature in polygons}
+    for code in sorted(c for c in codes if isinstance(c, str)):
+        matches = spellings.get(code.casefold())
+        if matches and code not in matches:
+            log(f"  No exact metadata match for {polygons_join_col} {code!r} "
+                f"in {os.path.abspath(polygons_path)}. Check case against {sorted(matches)}.")
+
+
 def join_polygons_and_metadata(
     polygons_path,
     metadata_path,
@@ -473,22 +498,35 @@ def join_polygons_and_metadata(
     metadata_join_col="code",
     output_format="GeoJSON"
 ):
-    """Add metadata as attributes of polygons"""
+    """Join each polygon to the first metadata row with the exact same code."""
     polygons_table_name = polygons_table_name or extless_basename(
         polygons_path)
-    column_names = METADATA_COLUMN_NAMES.copy()
     metadata_layer_name = extless_basename(metadata_path)
+    _warn_about_case_only_matches(
+        polygons_path, polygons_table_name, polygons_join_col, metadata_path, metadata_join_col
+    )
+    # OGR SQL compares strings without regard to case (e.g. OCw and Ocw in
+    # Vermont). Rank the CSV rows before joining so SQLite compares the codes
+    # itself and duplicate codes don't multiply polygons.
+    columns = ", ".join(f"m.{name}" for name in METADATA_COLUMN_NAMES)
     sql = f"""
-      SELECT
-        {", ".join(column_names)}
-      FROM {polygons_table_name}
-        LEFT JOIN '{metadata_path}'.{metadata_layer_name}
-          ON {polygons_table_name}.{polygons_join_col} = {metadata_layer_name}.{metadata_join_col}
+      WITH ranked AS (
+        SELECT *, ROW_NUMBER() OVER (
+          PARTITION BY "{metadata_join_col}" ORDER BY rowid
+        ) AS position
+        FROM "{metadata_path}"."{metadata_layer_name}"
+      )
+      SELECT p.geometry, {columns}
+      FROM "{polygons_table_name}" AS p
+      LEFT JOIN ranked AS m
+        ON p."{polygons_join_col}" = m."{metadata_join_col}" AND m.position = 1
     """
     call_cmd(["rm", "-f", output_path])
     call_cmd([
       "ogr2ogr",
+      "-dialect", "SQLite",
       "-sql", sql.replace("\n", " "),
+      "-nln", polygons_table_name,
       "-f", output_format,
       output_path,
       polygons_path
