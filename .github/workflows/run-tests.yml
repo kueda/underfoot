@@ -7,6 +7,15 @@ on:
       - .github/workflows/run-tests.yml
       - .github/workflows/build-image.yml
       - .github/workflows/pytest.yml
+  # For PRs from forks, whose pushes don't trigger workflows here. Keep paths in sync with
+  # the ones above. Don't change this to pull_request_target, which would run code from the
+  # fork with access to secrets
+  pull_request:
+    paths:
+      - data/**
+      - .github/workflows/run-tests.yml
+      - .github/workflows/build-image.yml
+      - .github/workflows/pytest.yml
 
 permissions:
   actions: write      # skip-duplicate-actions cancels superseded runs
@@ -16,6 +25,8 @@ permissions:
 jobs:
   skip-duplicates:
     name: Skip duplicate runs
+    # The jobs that need this one get skipped with it
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     steps:
       - uses: fkirc/skip-duplicate-actions@v5.3.2
@@ -31,3 +42,24 @@ jobs:
     uses: ./.github/workflows/pytest.yml
     with:
       image: ${{ needs.image.outputs.image }}
+
+  # PRs from forks get a read-only token, so they can't push an image to GHCR for other jobs
+  # to use. Build it and run the tests in one job instead. PRs from branches in this repo
+  # don't need this because pushing the branch runs the jobs above
+  run-pytest-fork:
+    name: Run pytest (fork)
+    if: >-
+      ${{ github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-24.04
+    # Normally done in about 5 minutes; fail fast if something hangs
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: data
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t underfoot-app .
+      - run: docker run --rm -v "$PWD:/app" underfoot-app pytest -v

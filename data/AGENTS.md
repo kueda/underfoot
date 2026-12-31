@@ -138,7 +138,9 @@ CI are both Python 3.12.
 pushes `ghcr.io/<repo>/app:<sha>`; `run-tests.yml` and `build-pack.yml` run in
 container jobs on that image (with a `postgis/postgis:16-3.5` service
 container), so the build environment is defined in exactly one place. `Dockerfile`
-is arch-agnostic: developers build arm64 locally, CI builds amd64.
+is arch-agnostic: developers build arm64 locally, CI builds amd64. PRs from forks can't
+push to GHCR, so `run-tests.yml` builds the image and runs the tests in a single job for
+them.
 
 `build-all-packs.yml` and `build-changed-packs.yml` use `changed_packs.py` to choose the
 layers a push affects, and `build-pack.yml` builds only those, taking the other layers from

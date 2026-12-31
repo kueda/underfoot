@@ -5,6 +5,13 @@ on:
     paths:
       - web/**
       - .github/workflows/test-web.yml
+  # For PRs from forks, whose pushes don't trigger workflows here. Keep paths in sync with
+  # the ones above. Don't change this to pull_request_target, which would run code from the
+  # fork with access to secrets
+  pull_request:
+    paths:
+      - web/**
+      - .github/workflows/test-web.yml
   # Called by deploy-web.yml so it only deploys when these checks pass
   workflow_call:
 
@@ -18,6 +25,10 @@ defaults:
 jobs:
   check:
     name: Lint, unit test, and build
+    # Pushing a branch in this repo already runs this, so skip its PRs
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-24.04
     # Normally done in about 2 minutes; fail fast if something hangs
     timeout-minutes: 15
@@ -35,6 +46,10 @@ jobs:
 
   e2e:
     name: End-to-end tests
+    # Pushing a branch in this repo already runs this, so skip its PRs
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-24.04
     # Normally done in about 2 minutes; fail fast if something hangs
     timeout-minutes: 15

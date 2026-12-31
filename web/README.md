@@ -89,8 +89,9 @@ with `npx playwright install chromium`. `npm run test:e2e` builds the app, serve
 pack from `e2e/fixtures/`. `e2e/fixtures/make-oakland-pack.sh` rebuilds it from the real pack,
 which is worth doing when the pack format changes.
 
-Pushing changes under `web/` runs `.github/workflows/test-web.yml` at the repo root, which runs
-the linter, both test suites, and the build. When end-to-end tests fail there, their traces are
+Pushing changes under `web/`, or opening a PR with them from a fork, runs
+`.github/workflows/test-web.yml` at the repo root, which runs the linter, both test suites, and
+the build. When end-to-end tests fail there, their traces are
 uploaded as the `playwright-test-results` artifact; open one with `npx playwright show-trace`.
 
 ## Git hooks
