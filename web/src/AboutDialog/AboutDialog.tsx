@@ -90,6 +90,15 @@ export default function PacksDialog() {
           </li>
           <li>
             <p>
+              <a href="https://en.wikipedia.org">Wikipedia</a> and
+              the <a href="https://github.com/GeoscienceAustralia/cgi-vocabs">CGI geoscience vocabularies</a>:
+              I used these as references for the definitions of geologic terms, and some may be
+              adapted from them. You can reuse the definitions under
+              the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license.
+            </p>
+          </li>
+          <li>
+            <p>
               <a href="https://github.com/vite-pwa/vite-plugin-pwa">vite-plugin-pwa</a>:
               the main tool for turning a simple React app into a Progressive Web App.
             </p>

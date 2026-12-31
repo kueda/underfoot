@@ -153,6 +153,28 @@ test('downloads a pack and shows its rocks on the map', async ({ page }) => {
   expect(alerts).toEqual([]);
 });
 
+test('defines geologic terms while offline', async ({ context, page }) => {
+  const alerts = collectAlerts(page);
+  await page.goto('/');
+  await downloadOaklandPack(page);
+  await expect(page.locator('.MapBottomSheetHeader h3')).toHaveText(
+    'Joaquin Miller Formation (Late Cretaceous, Cenomanian)',
+  );
+  await context.setOffline(true);
+
+  await page.locator('.MapBottomSheetHeaderPreview').getByRole('button', { name: 'Shale' }).click();
+  const definition = page.getByRole('dialog', { name: 'Shale' });
+  await expect(definition).toContainText('Rock made of hardened mud');
+  await definition.getByRole('button', { name: 'Close' }).click();
+  await expect(definition).toBeHidden();
+
+  // The bottom sheet can be dragged, which shouldn't get in the way of tapping terms in it
+  await page.getByRole('button', { name: 'show full feature properties' }).click();
+  await page.locator('.MapBottomSheetBody .GlossaryTerm').first().click();
+  await expect(page.getByRole('button', { name: 'Close' })).toBeVisible();
+  expect(alerts).toEqual([]);
+});
+
 test('traces where water flows downstream from a waterway', async ({ page }) => {
   const alerts = collectAlerts(page);
   // Opens the water map centered on the creek, which the map zooms to once the pack loads

@@ -142,6 +142,20 @@ body {
   overflow-y: auto;
 }
 
+.GlossaryTerm {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  user-select: text;
+}
+
 .maplibregl-ctrl-top-left,
 .maplibregl-ctrl-top-right {
   top: 60px;

@@ -1,6 +1,7 @@
 import { startCase } from 'lodash';
 import autolinker from 'autolinker';
 
+import GlossaryText from '../../glossary/GlossaryText';
 import { RockUnit } from '../../packs/types';
 import { humanizeAge } from './util';
 
@@ -13,7 +14,7 @@ export default function RocksBody({ feature, descRef }: {
       { feature?.description && (
         <>
           <h3>Description</h3>
-          <p ref={descRef}>{feature?.description}</p>
+          <p ref={descRef}><GlossaryText text={feature.description} /></p>
         </>
       ) }
       <h3>Estimated Age</h3>
