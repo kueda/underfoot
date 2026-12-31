@@ -21,4 +21,6 @@ Run `npm install` at the repo root to install the Git hooks. The pre-commit hook
 checks for `web/` when a commit touches it; see [web/README.md](web/README.md#git-hooks).
 
 ## License
-[MIT](LICENSE). The license covers everything in this repo, including `data/` and `web/`.
+[MIT](LICENSE). The license covers everything in this repo, including `data/` and `web/`, except
+the definitions in `web/src/glossary/glossary.json`, which are
+[CC BY-SA 4.0](web/src/glossary/README.md#license).
