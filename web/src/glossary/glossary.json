@@ -207,7 +207,7 @@
     "variants": [
       "crustal"
     ],
-    "definition": "The Earth's rocky outer layer. It's thin compared to the layers below it.",
+    "definition": "In descriptions of soils, a hard or crumbly layer on the surface. Otherwise, the Earth's rocky outer layer, which is thin compared to the layers below it.",
     "source": "https://en.wikipedia.org/wiki/Earth's_crust"
   },
   {
@@ -497,7 +497,7 @@
   },
   {
     "term": "mantle",
-    "definition": "The thick layer of hot, mostly solid rock beneath the Earth's crust.",
+    "definition": "In descriptions of surface deposits, a thin cover of sediment over older material. Otherwise, the thick layer of hot, mostly solid rock beneath the Earth's crust.",
     "source": "https://en.wikipedia.org/wiki/Earth's_mantle"
   },
   {
