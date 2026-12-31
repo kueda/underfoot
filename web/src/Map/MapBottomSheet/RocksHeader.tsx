@@ -1,5 +1,6 @@
 import { startCase } from 'lodash';
 
+import GlossaryText from '../../glossary/GlossaryText';
 import { RockUnit } from '../../packs/types';
 import { type Structure, structureTitle } from '../structures/describe';
 import { humanizeAge } from './util';
@@ -18,7 +19,7 @@ export default function RocksHeader({ feature, structure }: {
       <div className={`MapBottomSheetHeaderPreview ${structure ? 'with-structure' : ''}`}>
         <div>
           <label>Lithology</label>
-          {startCase(feature?.lithology || 'Unknown')}
+          <GlossaryText text={startCase(feature?.lithology || 'Unknown')} />
         </div>
         <div>
           <label>Age</label>

@@ -1,0 +1,866 @@
+[
+  {
+    "term": "alluvial fan",
+    "definition": "A fan-shaped pile of sediment deposited by a stream that left steep terrain.",
+    "source": "https://en.wikipedia.org/wiki/Alluvial_fan"
+  },
+  {
+    "term": "alluvium",
+    "variants": [
+      "alluvial"
+    ],
+    "definition": "Loose sand, gravel, silt, or clay left by streams and rivers.",
+    "source": "https://en.wikipedia.org/wiki/Alluvium"
+  },
+  {
+    "term": "amphibole",
+    "definition": "Group of mostly dark minerals that often form long, thin crystals. Hornblende is the most common.",
+    "source": "https://en.wikipedia.org/wiki/Amphibole"
+  },
+  {
+    "term": "amphibolite",
+    "definition": "Dark, heavy rock that usually forms when heat and pressure change basalt or gabbro. It's made mostly of hornblende, a black or dark green mineral, and plagioclase, a white or gray one.",
+    "source": "https://en.wikipedia.org/wiki/Amphibolite"
+  },
+  {
+    "term": "andesite",
+    "variants": [
+      "andesitic"
+    ],
+    "definition": "Volcanic rock, often gray and usually lighter in color than basalt. It's common in steep volcanoes like those of the Cascades and the Andes.",
+    "source": "https://en.wikipedia.org/wiki/Andesite"
+  },
+  {
+    "term": "anticlinorium",
+    "variants": [
+      "anticlinoria"
+    ],
+    "definition": "A large, arch-shaped fold in layers of rock with smaller folds within it.",
+    "source": "https://en.wikipedia.org/wiki/Anticline"
+  },
+  {
+    "term": "aphanitic",
+    "definition": "Having crystals too small to see without magnification.",
+    "source": "https://en.wikipedia.org/wiki/Aphanite"
+  },
+  {
+    "term": "argillaceous",
+    "definition": "Containing a lot of clay.",
+    "source": "https://en.wikipedia.org/wiki/Clay_mineral"
+  },
+  {
+    "term": "argillite",
+    "definition": "Rock made of hardened mud or clay. It's harder than most mudstone, but doesn't split into sheets as easily as shale or slate.",
+    "source": "https://en.wikipedia.org/wiki/Argillite"
+  },
+  {
+    "term": "arkose",
+    "variants": [
+      "arkosic"
+    ],
+    "definition": "Sandstone with a lot of feldspar, a white or pink mineral. It's often made of worn-down granite that wasn't carried far.",
+    "source": "https://en.wikipedia.org/wiki/Arkose"
+  },
+  {
+    "term": "basalt",
+    "variants": [
+      "basaltic"
+    ],
+    "definition": "Dark, heavy volcanic rock that cooled from fairly fluid lava, with crystals mostly too small to see. It makes up most of the ocean floor.",
+    "source": "https://en.wikipedia.org/wiki/Basalt"
+  },
+  {
+    "term": "batholith",
+    "definition": "A huge mass of rock that cooled slowly from magma deep underground. It covers at least 100 square kilometers (40 square miles) where it's exposed.",
+    "source": "https://en.wikipedia.org/wiki/Batholith"
+  },
+  {
+    "term": "bedding",
+    "variants": [
+      "bed",
+      "bedded"
+    ],
+    "definition": "A bed is a layer of sedimentary rock that looks different from the layers above and below it. Bedding is the arrangement of rock in these layers.",
+    "source": "https://en.wikipedia.org/wiki/Bed_(geology)"
+  },
+  {
+    "term": "biotite",
+    "definition": "Dark brown or black mica, a shiny mineral that peels into thin sheets.",
+    "source": "https://en.wikipedia.org/wiki/Biotite"
+  },
+  {
+    "term": "breccia",
+    "variants": [
+      "brecciated"
+    ],
+    "definition": "Rock made of broken, angular pieces cemented together with finer material.",
+    "source": "https://en.wikipedia.org/wiki/Breccia"
+  },
+  {
+    "term": "calc-silicate",
+    "variants": [
+      "calcsilicate"
+    ],
+    "definition": "Rich in minerals made of calcium and silica. Rock like this usually forms when heat changes limestone that had sand or mud in it.",
+    "source": "https://en.wikipedia.org/wiki/Calc%E2%80%93silicate_rock"
+  },
+  {
+    "term": "calcareous",
+    "definition": "Containing calcium carbonate, the material that limestone and seashells are made of.",
+    "source": "https://en.wikipedia.org/wiki/Calcareous"
+  },
+  {
+    "term": "calcite",
+    "definition": "Common mineral, often white or clear, that limestone and marble are mostly made of.",
+    "source": "https://en.wikipedia.org/wiki/Calcite"
+  },
+  {
+    "term": "calcium carbonate",
+    "definition": "The white material that seashells, chalk, and most limestone are made of.",
+    "source": "https://en.wikipedia.org/wiki/Calcium_carbonate"
+  },
+  {
+    "term": "carbonaceous",
+    "definition": "Containing a lot of carbon, usually from the remains of plants or other living things. It often makes rock dark.",
+    "source": "https://en.wikipedia.org/wiki/Carbonaceous"
+  },
+  {
+    "term": "carbonate",
+    "definition": "Rock like limestone, usually made of shells, skeletons, or minerals that settled out of water. Carbonates are also the minerals in these rocks.",
+    "source": "https://en.wikipedia.org/wiki/Carbonate_rock"
+  },
+  {
+    "term": "chert",
+    "variants": [
+      "cherty"
+    ],
+    "definition": "Hard, smooth rock made of tiny quartz crystals, often from the skeletons of microscopic sea life. Flint is a kind of chert.",
+    "source": "https://en.wikipedia.org/wiki/Chert"
+  },
+  {
+    "term": "chlorite",
+    "variants": [
+      "chloritic"
+    ],
+    "definition": "Group of soft, usually green, flaky minerals. They often form when mild heat and water change other minerals.",
+    "source": "https://en.wikipedia.org/wiki/Chlorite_group"
+  },
+  {
+    "term": "clast",
+    "variants": [
+      "clastic"
+    ],
+    "definition": "A clast is a piece broken off of older rock, like a pebble or a grain of sand. Clastic rocks are made of these pieces.",
+    "source": "https://en.wikipedia.org/wiki/Clastic_rock"
+  },
+  {
+    "term": "clay",
+    "variants": [
+      "clayey"
+    ],
+    "definition": "The finest kind of sediment. It's usually sticky when wet and hard when dry.",
+    "source": "https://en.wikipedia.org/wiki/Clay"
+  },
+  {
+    "term": "claystone",
+    "definition": "Rock made of hardened clay, the finest kind of sediment.",
+    "source": "https://en.wikipedia.org/wiki/Claystone"
+  },
+  {
+    "term": "colluvium",
+    "variants": [
+      "colluvial"
+    ],
+    "definition": "Loose soil and rock that moved down a slope and collected at the bottom.",
+    "source": "https://en.wikipedia.org/wiki/Colluvium"
+  },
+  {
+    "term": "concretion",
+    "variants": [
+      "nodule",
+      "nodular"
+    ],
+    "definition": "A hard, often rounded lump within softer rock, formed when minerals built up around a center.",
+    "source": "https://en.wikipedia.org/wiki/Concretion"
+  },
+  {
+    "term": "conglomerate",
+    "variants": [
+      "conglomeratic"
+    ],
+    "definition": "Rock made of rounded pebbles, cobbles, or boulders cemented together with finer material like sand.",
+    "source": "https://en.wikipedia.org/wiki/Conglomerate_(geology)"
+  },
+  {
+    "term": "cross-bedding",
+    "variants": [
+      "cross-bedded",
+      "crossbedded",
+      "crossbedding",
+      "cross-stratified"
+    ],
+    "definition": "Slanted layers within a larger, flatter layer. They form as wind or water drops sediment on a sloping surface, like the front of a ripple or dune.",
+    "source": "https://en.wikipedia.org/wiki/Cross-bedding"
+  },
+  {
+    "term": "crust",
+    "variants": [
+      "crustal"
+    ],
+    "definition": "In descriptions of soils, a hard or crumbly layer on the surface. Otherwise, the Earth's rocky outer layer, which is thin compared to the layers below it.",
+    "source": "https://en.wikipedia.org/wiki/Earth's_crust"
+  },
+  {
+    "term": "dacite",
+    "variants": [
+      "dacitic"
+    ],
+    "definition": "Volcanic rock, usually light gray, from thick, sticky lava that often erupts explosively or piles up in domes.",
+    "source": "https://en.wikipedia.org/wiki/Dacite"
+  },
+  {
+    "term": "diabase",
+    "variants": [
+      "dolerite"
+    ],
+    "definition": "Dark, heavy rock that cooled from magma not far underground, often in cracks in other rock. Its crystals are small but usually visible.",
+    "source": "https://en.wikipedia.org/wiki/Diabase"
+  },
+  {
+    "term": "dike",
+    "variants": [
+      "dyke"
+    ],
+    "definition": "A sheet of rock that cuts across the rock around it, usually formed when magma filled a crack.",
+    "source": "https://en.wikipedia.org/wiki/Dike_(geology)"
+  },
+  {
+    "term": "diorite",
+    "variants": [
+      "dioritic"
+    ],
+    "definition": "Speckled, medium to dark rock with visible crystals. It cooled slowly from magma underground, and has little or no quartz, the glassy mineral common in granite.",
+    "source": "https://en.wikipedia.org/wiki/Diorite"
+  },
+  {
+    "term": "dolomite",
+    "variants": [
+      "dolostone",
+      "dolomitic"
+    ],
+    "definition": "Rock that looks like limestone, but contains a lot of magnesium. Dolomite is also the name of the mineral it's made of.",
+    "source": "https://en.wikipedia.org/wiki/Dolomite_(rock)"
+  },
+  {
+    "term": "eolian",
+    "variants": [
+      "aeolian"
+    ],
+    "definition": "Made or left by wind, like sand dunes.",
+    "source": "https://en.wikipedia.org/wiki/Aeolian_processes"
+  },
+  {
+    "term": "epidote",
+    "definition": "Yellowish-green mineral that often forms when heat, pressure, or hot water changes a rock.",
+    "source": "https://en.wikipedia.org/wiki/Epidote"
+  },
+  {
+    "term": "equigranular",
+    "definition": "Having crystals that are all about the same size.",
+    "source": "https://en.wikipedia.org/wiki/Equigranular"
+  },
+  {
+    "term": "facies",
+    "definition": "A part of a rock unit that looks different from the rest, often because it formed in a different setting. With a name like \"greenschist\", it means how much heat and pressure changed a rock.",
+    "source": "https://en.wikipedia.org/wiki/Facies"
+  },
+  {
+    "term": "feldspar",
+    "variants": [
+      "feldspathic"
+    ],
+    "definition": "The most common group of minerals in the Earth's crust, usually white, pink, or gray. They make up much of granite and many other rocks.",
+    "source": "https://en.wikipedia.org/wiki/Feldspar"
+  },
+  {
+    "term": "felsic",
+    "definition": "Rich in light-colored minerals like quartz and feldspar. Granite is an example.",
+    "source": "https://en.wikipedia.org/wiki/Felsic"
+  },
+  {
+    "term": "fissile",
+    "definition": "Splitting easily into thin sheets.",
+    "source": "https://en.wikipedia.org/wiki/Fissility_(geology)"
+  },
+  {
+    "term": "fluvial",
+    "definition": "Made or left by rivers and streams.",
+    "source": "https://en.wikipedia.org/wiki/Fluvial_sediment_processes"
+  },
+  {
+    "term": "fold",
+    "variants": [
+      "folded",
+      "folding"
+    ],
+    "definition": "A bend in layers of rock, made when they were squeezed or pushed.",
+    "source": "https://en.wikipedia.org/wiki/Fold_(geology)"
+  },
+  {
+    "term": "foliated",
+    "variants": [
+      "foliation"
+    ],
+    "definition": "Having thin layers or minerals lined up in the same direction. Heat and pressure cause this, not the way the material was first laid down.",
+    "source": "https://en.wikipedia.org/wiki/Foliation_(geology)"
+  },
+  {
+    "term": "fossiliferous",
+    "definition": "Containing fossils.",
+    "source": "https://en.wikipedia.org/wiki/Fossil"
+  },
+  {
+    "term": "gabbro",
+    "variants": [
+      "gabbroic"
+    ],
+    "definition": "Dark, heavy rock with visible crystals that cooled slowly from magma underground. If the same magma had erupted, it would have made basalt.",
+    "source": "https://en.wikipedia.org/wiki/Gabbro"
+  },
+  {
+    "term": "garnet",
+    "variants": [
+      "garnetiferous"
+    ],
+    "definition": "Hard mineral that often forms round-looking red or brown crystals. It's common in rocks that have been changed by heat and pressure.",
+    "source": "https://en.wikipedia.org/wiki/Garnet"
+  },
+  {
+    "term": "glauconite",
+    "variants": [
+      "glauconitic"
+    ],
+    "definition": "Green mineral that forms on the sea floor where sediment builds up slowly.",
+    "source": "https://en.wikipedia.org/wiki/Glauconite"
+  },
+  {
+    "term": "gneiss",
+    "variants": [
+      "gneissic"
+    ],
+    "definition": "Rock with light and dark bands, formed when intense heat and pressure changed older rock.",
+    "source": "https://en.wikipedia.org/wiki/Gneiss"
+  },
+  {
+    "term": "grain size",
+    "variants": [
+      "fine-grained",
+      "medium-grained",
+      "coarse-grained"
+    ],
+    "definition": "How big the pieces or crystals in a rock are. In coarse-grained rock they're easy to see, while in fine-grained rock they may be too small to see without magnification.",
+    "source": "https://en.wikipedia.org/wiki/Grain_size"
+  },
+  {
+    "term": "granite",
+    "variants": [
+      "granitic",
+      "granitoid"
+    ],
+    "definition": "Light-colored, speckled rock that cooled slowly from magma deep underground. Its crystals are mostly quartz, which looks glassy, and feldspar, which is white or pink.",
+    "source": "https://en.wikipedia.org/wiki/Granite"
+  },
+  {
+    "term": "granodiorite",
+    "definition": "Speckled rock that looks like granite but is usually a bit darker. It also cooled slowly from magma underground, but has a different mix of minerals.",
+    "source": "https://en.wikipedia.org/wiki/Granodiorite"
+  },
+  {
+    "term": "granofels",
+    "variants": [
+      "granofel"
+    ],
+    "definition": "Rock changed by heat and pressure that ended up with evenly mixed grains and little or no layering.",
+    "source": "https://en.wikipedia.org/wiki/Granofels"
+  },
+  {
+    "term": "graywacke",
+    "variants": [
+      "greywacke",
+      "wacke"
+    ],
+    "definition": "Hard, usually dark sandstone with mud and small, angular bits of rock between its sand grains.",
+    "source": "https://en.wikipedia.org/wiki/Greywacke"
+  },
+  {
+    "term": "greenschist",
+    "definition": "Greenish rock that forms when fairly mild heat and pressure change older rock. \"Greenschist facies\" means those conditions, whatever the rock looks like.",
+    "source": "https://en.wikipedia.org/wiki/Greenschist"
+  },
+  {
+    "term": "greenstone",
+    "definition": "Volcanic rock, usually basalt, that turned green when mild heat and pressure changed its minerals.",
+    "source": "https://en.wikipedia.org/wiki/Greenschist"
+  },
+  {
+    "term": "hornblende",
+    "definition": "Dark green to black mineral that often forms long crystals. It's one of the dark specks in many granite-like rocks.",
+    "source": "https://en.wikipedia.org/wiki/Hornblende"
+  },
+  {
+    "term": "hornfels",
+    "definition": "Hard rock with grains usually too small to see, formed when nearby magma baked older rock.",
+    "source": "https://en.wikipedia.org/wiki/Hornfels"
+  },
+  {
+    "term": "igneous",
+    "definition": "Formed when molten rock cooled and hardened, either underground or at the surface.",
+    "source": "https://en.wikipedia.org/wiki/Igneous_rock"
+  },
+  {
+    "term": "indurated",
+    "definition": "Hardened into firm rock by heat, pressure, or natural cement.",
+    "source": "https://en.wikipedia.org/wiki/Lithification"
+  },
+  {
+    "term": "interbedded",
+    "variants": [
+      "interbed",
+      "interlayered",
+      "intercalated"
+    ],
+    "definition": "Having layers of one kind of rock alternating with layers of another.",
+    "source": "https://en.wikipedia.org/wiki/Interbedding"
+  },
+  {
+    "term": "intrusive",
+    "variants": [
+      "intrusion",
+      "intrude",
+      "intruded"
+    ],
+    "definition": "Formed when magma pushed into existing rock and cooled there, underground.",
+    "source": "https://en.wikipedia.org/wiki/Igneous_intrusion"
+  },
+  {
+    "term": "lacustrine",
+    "definition": "Formed in or related to a lake.",
+    "source": "https://en.wikipedia.org/wiki/Lacustrine_deposits"
+  },
+  {
+    "term": "laminated",
+    "variants": [
+      "lamination",
+      "laminae"
+    ],
+    "definition": "Having very thin layers, usually less than a centimeter thick.",
+    "source": "https://en.wikipedia.org/wiki/Lamination_(geology)"
+  },
+  {
+    "term": "lava",
+    "definition": "Molten rock that has reached the surface, or the rock it hardens into.",
+    "source": "https://en.wikipedia.org/wiki/Lava"
+  },
+  {
+    "term": "lens",
+    "variants": [
+      "lenses",
+      "lenticular"
+    ],
+    "definition": "A body of rock or sediment that is thick in the middle and thins out toward its edges, like a lens.",
+    "source": "https://en.wikipedia.org/wiki/Lens_(geology)"
+  },
+  {
+    "term": "limestone",
+    "definition": "Rock made mostly of calcium carbonate, often from the shells and skeletons of sea life.",
+    "source": "https://en.wikipedia.org/wiki/Limestone"
+  },
+  {
+    "term": "lithic",
+    "definition": "Containing grains that are bits of older rock, rather than grains of a single mineral.",
+    "source": "https://en.wikipedia.org/wiki/Lithic_fragment_(geology)"
+  },
+  {
+    "term": "mafic",
+    "definition": "Rich in magnesium and iron, which usually makes a rock dark and heavy. Basalt is an example.",
+    "source": "https://en.wikipedia.org/wiki/Mafic"
+  },
+  {
+    "term": "magma",
+    "definition": "Molten rock underground. Once it reaches the surface, it's called lava.",
+    "source": "https://en.wikipedia.org/wiki/Magma"
+  },
+  {
+    "term": "magnetite",
+    "definition": "Black, magnetic mineral made of iron and oxygen.",
+    "source": "https://en.wikipedia.org/wiki/Magnetite"
+  },
+  {
+    "term": "mantle",
+    "definition": "In descriptions of surface deposits, a thin cover of sediment over older material. Otherwise, the thick layer of hot, mostly solid rock beneath the Earth's crust.",
+    "source": "https://en.wikipedia.org/wiki/Earth's_mantle"
+  },
+  {
+    "term": "marble",
+    "definition": "Limestone or a similar rock that heat and pressure turned into interlocking crystals.",
+    "source": "https://en.wikipedia.org/wiki/Marble"
+  },
+  {
+    "term": "marl",
+    "variants": [
+      "marly"
+    ],
+    "definition": "Soft, crumbly mix of clay or silt and calcium carbonate, the material seashells are made of.",
+    "source": "https://en.wikipedia.org/wiki/Marl"
+  },
+  {
+    "term": "massive",
+    "definition": "Having no visible layers or other internal structure. In geology, it doesn't mean large."
+  },
+  {
+    "term": "matrix",
+    "variants": [
+      "groundmass"
+    ],
+    "definition": "The finer-grained material that surrounds larger grains, crystals, or pieces of rock.",
+    "source": "https://en.wikipedia.org/wiki/Matrix_(geology)"
+  },
+  {
+    "term": "melange",
+    "variants": [
+      "mélange"
+    ],
+    "definition": "A jumble of different rocks, from pebbles to blocks as big as hills, in a softer, crushed background. It usually forms where one tectonic plate slides under another.",
+    "source": "https://en.wikipedia.org/wiki/M%C3%A9lange"
+  },
+  {
+    "term": "member",
+    "definition": "A named part of a formation, which is a body of rock distinct enough to map.",
+    "source": "https://en.wikipedia.org/wiki/Stratigraphic_unit"
+  },
+  {
+    "term": "metamorphic",
+    "variants": [
+      "metamorphosed",
+      "metamorphism"
+    ],
+    "definition": "Changed by heat, pressure, or hot fluids without completely melting. For example, limestone becomes marble.",
+    "source": "https://en.wikipedia.org/wiki/Metamorphism"
+  },
+  {
+    "term": "metasedimentary",
+    "variants": [
+      "metasediment"
+    ],
+    "definition": "Made of sedimentary rock that was later changed by heat and pressure.",
+    "source": "https://en.wikipedia.org/wiki/Metasedimentary_rock"
+  },
+  {
+    "term": "metavolcanic",
+    "definition": "Made of volcanic rock that was later changed by heat and pressure.",
+    "source": "https://en.wikipedia.org/wiki/Metavolcanic_rock"
+  },
+  {
+    "term": "mica",
+    "variants": [
+      "micaceous"
+    ],
+    "definition": "Group of shiny minerals that peel into thin, flexible sheets.",
+    "source": "https://en.wikipedia.org/wiki/Mica"
+  },
+  {
+    "term": "microcline",
+    "definition": "A white, pink, or green mineral common in granite. It's a kind of feldspar that contains potassium.",
+    "source": "https://en.wikipedia.org/wiki/Microcline"
+  },
+  {
+    "term": "monzogranite",
+    "definition": "A common kind of granite, a light-colored, speckled rock. It has about equal amounts of two kinds of feldspar, the mineral that makes granite white or pink.",
+    "source": "https://en.wikipedia.org/wiki/Monzogranite"
+  },
+  {
+    "term": "mudstone",
+    "definition": "Rock made of hardened mud. Unlike shale, it doesn't split easily into thin layers.",
+    "source": "https://en.wikipedia.org/wiki/Mudstone"
+  },
+  {
+    "term": "muscovite",
+    "definition": "Light-colored or clear mica, a shiny mineral that peels into thin sheets.",
+    "source": "https://en.wikipedia.org/wiki/Muscovite"
+  },
+  {
+    "term": "olivine",
+    "definition": "Olive-green mineral common in dark volcanic rocks and in the rock below the Earth's crust. As a gem, it's called peridot.",
+    "source": "https://en.wikipedia.org/wiki/Olivine"
+  },
+  {
+    "term": "pegmatite",
+    "variants": [
+      "pegmatitic"
+    ],
+    "definition": "Rock with very large crystals, often more than a centimeter across. It usually forms from the last bits of magma to cool.",
+    "source": "https://en.wikipedia.org/wiki/Pegmatite"
+  },
+  {
+    "term": "pelite",
+    "variants": [
+      "pelitic"
+    ],
+    "definition": "Rock made of hardened mud, or rock that started out that way before heat and pressure changed it.",
+    "source": "https://en.wikipedia.org/wiki/Pelite"
+  },
+  {
+    "term": "phenocryst",
+    "definition": "A crystal that is noticeably larger than the ones around it, in rock that cooled from magma or lava.",
+    "source": "https://en.wikipedia.org/wiki/Phenocryst"
+  },
+  {
+    "term": "phyllite",
+    "variants": [
+      "phyllitic"
+    ],
+    "definition": "Rock with a silky sheen that splits into thin sheets. It forms when slate is heated and squeezed further.",
+    "source": "https://en.wikipedia.org/wiki/Phyllite"
+  },
+  {
+    "term": "plagioclase",
+    "variants": [
+      "oligoclase"
+    ],
+    "definition": "A very common white or gray mineral. It's a kind of feldspar that contains sodium and calcium.",
+    "source": "https://en.wikipedia.org/wiki/Plagioclase"
+  },
+  {
+    "term": "pluton",
+    "variants": [
+      "plutonic"
+    ],
+    "definition": "A large body of rock that cooled slowly from magma deep underground.",
+    "source": "https://en.wikipedia.org/wiki/Igneous_intrusion"
+  },
+  {
+    "term": "porphyritic",
+    "variants": [
+      "porphyry"
+    ],
+    "definition": "Having large crystals scattered through a much finer-grained background, like chocolate chips in a cookie.",
+    "source": "https://en.wikipedia.org/wiki/Porphyritic"
+  },
+  {
+    "term": "protolith",
+    "definition": "What a rock was before heat and pressure changed it. For example, limestone is the protolith of marble.",
+    "source": "https://en.wikipedia.org/wiki/Protolith"
+  },
+  {
+    "term": "pyroclastic",
+    "definition": "Made of ash and broken rock thrown out by an explosive volcanic eruption.",
+    "source": "https://en.wikipedia.org/wiki/Pyroclastic_rock"
+  },
+  {
+    "term": "pyroxene",
+    "variants": [
+      "clinopyroxene",
+      "orthopyroxene"
+    ],
+    "definition": "Group of mostly dark green to black minerals, often in short, blocky crystals. They're common in dark, heavy rocks like basalt.",
+    "source": "https://en.wikipedia.org/wiki/Pyroxene"
+  },
+  {
+    "term": "quartz",
+    "variants": [
+      "quartzose"
+    ],
+    "definition": "Very common, hard mineral made of silica. It's often clear or white and looks glassy.",
+    "source": "https://en.wikipedia.org/wiki/Quartz"
+  },
+  {
+    "term": "quartz monzonite",
+    "definition": "Rock that looks like granite and also cooled slowly from magma underground, but has less quartz, a glassy mineral.",
+    "source": "https://en.wikipedia.org/wiki/Quartz_monzonite"
+  },
+  {
+    "term": "quartzite",
+    "definition": "Very hard rock made almost entirely of quartz, a glassy mineral. It usually forms when heat and pressure fuse the grains in sandstone together.",
+    "source": "https://en.wikipedia.org/wiki/Quartzite"
+  },
+  {
+    "term": "rhyolite",
+    "variants": [
+      "rhyolitic"
+    ],
+    "definition": "Light-colored volcanic rock from very thick, sticky lava. If the same magma had cooled slowly underground, it would have made granite.",
+    "source": "https://en.wikipedia.org/wiki/Rhyolite"
+  },
+  {
+    "term": "sandstone",
+    "definition": "Rock made of sand grains that were buried, pressed together, and cemented.",
+    "source": "https://en.wikipedia.org/wiki/Sandstone"
+  },
+  {
+    "term": "schist",
+    "variants": [
+      "schistose"
+    ],
+    "definition": "Rock full of shiny, flaky minerals that all line up in the same direction, so it splits easily and often glitters. It forms when heat and pressure change older rock.",
+    "source": "https://en.wikipedia.org/wiki/Schist"
+  },
+  {
+    "term": "sediment",
+    "definition": "Loose material like sand, mud, or gravel that was carried and dropped by water, wind, or ice.",
+    "source": "https://en.wikipedia.org/wiki/Sediment"
+  },
+  {
+    "term": "sedimentary",
+    "definition": "Made of material that settled in layers, like sand, mud, or shells, and then hardened into rock.",
+    "source": "https://en.wikipedia.org/wiki/Sedimentary_rock"
+  },
+  {
+    "term": "serpentinite",
+    "variants": [
+      "serpentine"
+    ],
+    "definition": "Smooth, often green and slippery-looking rock that forms when water changes rock from below the Earth's crust. Serpentine is the group of minerals it's made of.",
+    "source": "https://en.wikipedia.org/wiki/Serpentinite"
+  },
+  {
+    "term": "shale",
+    "variants": [
+      "shaly"
+    ],
+    "definition": "Rock made of hardened mud that splits easily into thin layers.",
+    "source": "https://en.wikipedia.org/wiki/Shale"
+  },
+  {
+    "term": "silica",
+    "definition": "The material that quartz, most sand, and window glass are mostly made of.",
+    "source": "https://en.wikipedia.org/wiki/Silicon_dioxide"
+  },
+  {
+    "term": "siliceous",
+    "definition": "Containing a lot of silica, the material that quartz and most sand are made of.",
+    "source": "https://en.wikipedia.org/wiki/Siliceous_rock"
+  },
+  {
+    "term": "sill",
+    "definition": "A sheet of rock that formed when magma squeezed in between existing layers, running parallel to them.",
+    "source": "https://en.wikipedia.org/wiki/Sill_(geology)"
+  },
+  {
+    "term": "silt",
+    "variants": [
+      "silty"
+    ],
+    "definition": "Very fine sediment, with grains smaller than sand but larger than clay. It feels like flour when dry.",
+    "source": "https://en.wikipedia.org/wiki/Silt"
+  },
+  {
+    "term": "siltstone",
+    "definition": "Rock made of hardened silt, a sediment finer than sand but coarser than clay.",
+    "source": "https://en.wikipedia.org/wiki/Siltstone"
+  },
+  {
+    "term": "slate",
+    "variants": [
+      "slaty"
+    ],
+    "definition": "Hard rock that splits into thin, flat sheets. It forms when mild heat and pressure change shale or other hardened mud.",
+    "source": "https://en.wikipedia.org/wiki/Slate"
+  },
+  {
+    "term": "sorting",
+    "variants": [
+      "sorted",
+      "well-sorted",
+      "poorly-sorted",
+      "unsorted"
+    ],
+    "definition": "How similar in size the grains in sediment are. Well-sorted grains are about the same size, while poorly sorted ones are a mix of sizes.",
+    "source": "https://en.wikipedia.org/wiki/Sorting_(sediment)"
+  },
+  {
+    "term": "syenite",
+    "definition": "Rock that looks like granite and also cooled slowly from magma underground, but has little or no quartz, a glassy mineral.",
+    "source": "https://en.wikipedia.org/wiki/Syenite"
+  },
+  {
+    "term": "synclinorium",
+    "variants": [
+      "synclinoria"
+    ],
+    "definition": "A large, trough-shaped fold in layers of rock with smaller folds within it.",
+    "source": "https://en.wikipedia.org/wiki/Syncline"
+  },
+  {
+    "term": "tectonic plate",
+    "definition": "One of the huge, slowly moving slabs that make up the Earth's rocky outer shell.",
+    "source": "https://en.wikipedia.org/wiki/Plate_tectonics"
+  },
+  {
+    "term": "terrace",
+    "definition": "A flat, step-like surface above a river or shoreline, often an old floodplain or beach that the water has since cut below.",
+    "source": "https://en.wikipedia.org/wiki/Fluvial_terrace"
+  },
+  {
+    "term": "terrane",
+    "definition": "A piece of the Earth's crust that formed somewhere else, moved, and got stuck onto the land around it.",
+    "source": "https://en.wikipedia.org/wiki/Terrane"
+  },
+  {
+    "term": "till",
+    "definition": "Mix of clay, sand, gravel, and boulders left behind by a glacier.",
+    "source": "https://en.wikipedia.org/wiki/Till"
+  },
+  {
+    "term": "tonalite",
+    "definition": "Speckled rock that looks like granite and also cooled slowly from magma underground. The difference is that its feldspar, the white or gray mineral in it, is nearly all one kind.",
+    "source": "https://en.wikipedia.org/wiki/Tonalite"
+  },
+  {
+    "term": "tuff",
+    "variants": [
+      "tuffaceous"
+    ],
+    "definition": "Rock made of volcanic ash that settled and hardened.",
+    "source": "https://en.wikipedia.org/wiki/Tuff"
+  },
+  {
+    "term": "ultramafic",
+    "definition": "Very rich in magnesium and iron, which usually makes a rock dark or greenish and heavy. Most rock just below the Earth's crust is like this.",
+    "source": "https://en.wikipedia.org/wiki/Ultramafic_rock"
+  },
+  {
+    "term": "unconformity",
+    "variants": [
+      "unconformable",
+      "unconformably",
+      "unconformities"
+    ],
+    "definition": "A gap in the rock record, where older rock was worn away, or nothing was laid down for a long time, before younger rock covered it.",
+    "source": "https://en.wikipedia.org/wiki/Unconformity"
+  },
+  {
+    "term": "unconsolidated",
+    "definition": "Loose, not hardened into rock.",
+    "source": "https://en.wikipedia.org/wiki/Lithification"
+  },
+  {
+    "term": "vesicular",
+    "definition": "Full of small holes left by gas bubbles in cooling lava.",
+    "source": "https://en.wikipedia.org/wiki/Vesicular_texture"
+  },
+  {
+    "term": "volcanic",
+    "definition": "Made by a volcano, usually from lava or ash.",
+    "source": "https://en.wikipedia.org/wiki/Volcanic_rock"
+  },
+  {
+    "term": "volcaniclastic",
+    "definition": "Made of broken pieces of volcanic rock, whether from an eruption or from later erosion.",
+    "source": "https://en.wikipedia.org/wiki/Volcaniclastics"
+  },
+  {
+    "term": "zircon",
+    "definition": "Tough mineral that usually forms tiny crystals. Geologists use the uranium in it to work out how old rocks are.",
+    "source": "https://en.wikipedia.org/wiki/Zircon"
+  }
+]

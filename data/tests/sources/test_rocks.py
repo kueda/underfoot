@@ -379,6 +379,87 @@ def test_infer_metadata_from_csv_row_uses_description_for_lithology_over_geomate
     assert inferred_row["lithology"] == "sandstone"
 
 
+def test_join_polygons_and_metadata_distinguishes_case_and_keeps_first_match(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.chdir(tmp_path)
+    codes = ["OCw", "Ocw", "OCw", "OCW", "QAL", "missing"]
+    polygons = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {"PTYPE": code},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[x, 0], [x + 1, 0], [x, 1], [x, 0]]]
+                }
+            }
+            for x, code in enumerate(codes)
+        ]
+    }
+    (tmp_path / "polygons.geojson").write_text(json.dumps(polygons))
+    with open("data.csv", "w", encoding="utf-8") as metadata:
+        writer = csv.DictWriter(metadata, fieldnames=rocks.METADATA_COLUMN_NAMES)
+        writer.writeheader()
+        writer.writerow({"code": "OCw", "title": "Whitehall Formation"})
+        writer.writerow({"code": "Ocw", "title": "Chipman Formation"})
+        writer.writerow({"code": "Ocw", "title": "Duplicate"})
+        writer.writerow({"code": "Qal", "title": "Alluvium"})
+        writer.writerow({"code": "Qal", "title": "Duplicate"})
+
+    rocks.join_polygons_and_metadata("polygons.geojson", "data.csv")
+
+    warnings = [line for line in capsys.readouterr().out.splitlines()
+                if "Ambiguous metadata match" in line]
+    assert len(warnings) == 1
+    assert "PTYPE 'OCW'" in warnings[0] and "['OCw', 'Ocw']" in warnings[0]
+    result = json.loads((tmp_path / "units.geojson").read_text())
+    assert result["name"] == "polygons"
+    features = result["features"]
+    assert set(features[0]["properties"]) == set(rocks.METADATA_COLUMN_NAMES)
+    assert [f["geometry"] for f in features] == [f["geometry"] for f in polygons["features"]]
+    assert [(f["properties"].get("code"), f["properties"].get("title")) for f in features] == [
+        ("OCw", "Whitehall Formation"),
+        ("Ocw", "Chipman Formation"),
+        ("OCw", "Whitehall Formation"),
+        (None, None),
+        ("Qal", "Alluvium"),
+        (None, None)
+    ]
+
+
+def test_join_polygons_and_metadata_matches_unit_link_independently_of_code(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    # OF 2005-1305 uses different capitalization in the shapefiles and CSVs for NV and WA.
+    links = ["VT_Ocw", "NVSoc;0", "WAPZu;0"]
+    (tmp_path / "polygons.geojson").write_text(json.dumps({
+        "type": "FeatureCollection",
+        "name": "GeologicUnits",
+        "features": [{
+            "type": "Feature",
+            "properties": {"UNIT_LINK": link},
+            "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [0, 1], [0, 0]]]}
+        } for link in links]
+    }))
+    with open("units.csv", "w", encoding="utf-8") as metadata:
+        writer = csv.DictWriter(metadata, fieldnames=rocks.METADATA_COLUMN_NAMES + ["UNIT_LINK"])
+        writer.writeheader()
+        writer.writerow({"UNIT_LINK": "VT_OCw", "code": "OCw"})
+        writer.writerow({"UNIT_LINK": "VT_Ocw", "code": "Ocw"})
+        writer.writerow({"UNIT_LINK": "NVSOc;0", "code": "SOc"})
+        writer.writerow({"UNIT_LINK": "WAPzu;0", "code": "PZu"})
+
+    rocks.join_polygons_and_metadata(
+        "polygons.geojson", "units.csv", polygons_table_name="GeologicUnits",
+        polygons_join_col="UNIT_LINK", metadata_join_col="UNIT_LINK"
+    )
+
+    result = json.loads((tmp_path / "units.geojson").read_text())
+    assert result["name"] == "GeologicUnits"
+    assert [f["properties"]["code"] for f in result["features"]] == ["Ocw", "SOc", "PZu"]
+
+
 def make_map_package(tmp_path):
     """Make an ArcGIS map package (a 7z archive) containing a geodatabase with a
     polygon layer and a table of unit descriptions. The layer and table names

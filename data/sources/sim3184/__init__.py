@@ -15,15 +15,6 @@ from util.proj import NAD83_VT_STATE_PLANE
 from util.rocks import process_usgs_source
 
 
-def distinguish_ocw(code):
-    """
-    Rename Ocw, the Weybridge Member of the Chipman Formation, which the
-    case-insensitive metadata join would otherwise confuse with OCw, the
-    Whitehall Formation
-    """
-    return "Ocw-Weybridge" if code == "Ocw" else code
-
-
 def run():
     process_usgs_source(
         base_path=os.path.realpath(__file__),
@@ -32,7 +23,6 @@ def run():
         extracted_file_path="shape/VTcontax_poly.shp",
         srs=NAD83_VT_STATE_PLANE,
         polygons_join_col="LITH",
-        join_col_modifier=distinguish_ocw,
         metadata_csv_path=os.path.join(
             os.path.dirname(os.path.realpath(__file__)),
             "units.csv"
