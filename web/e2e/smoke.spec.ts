@@ -175,6 +175,27 @@ test('defines geologic terms while offline', async ({ context, page }) => {
   expect(alerts).toEqual([]);
 });
 
+test('does not define a term when dragging the bottom sheet by it', async ({ page }) => {
+  await page.goto('/');
+  await downloadOaklandPack(page);
+  const term = page.locator('.MapBottomSheetHeaderPreview').getByRole('button', { name: 'Shale' });
+  const box = await term.boundingBox();
+  if (!box) throw new Error('The term is not on the page');
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 500, { steps: 15 });
+  await page.mouse.up();
+  await expect(page.locator('.MapBottomSheet')).toHaveClass(/open/);
+  await expect(page.getByRole('dialog', { name: 'Shale' })).toBeHidden();
+
+  // Terms still work after a drag
+  await term.click();
+  await expect(page.getByRole('dialog', { name: 'Shale' })).toBeVisible();
+});
+
 test('traces where water flows downstream from a waterway', async ({ page }) => {
   const alerts = collectAlerts(page);
   // Opens the water map centered on the creek, which the map zooms to once the pack loads

@@ -1,22 +1,36 @@
-import { useMemo, useState } from 'react';
-import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
-import { upperFirst } from 'lodash';
+import { type MouseEvent, type PointerEvent, useContext, useMemo, useRef } from 'react';
 
 import glossary from './glossary';
+import GlossaryContext from './GlossaryContext';
 import splitByTerms from './splitByTerms';
 import type { GlossaryEntry } from './types';
 
-// Text with a button for each glossary term in it, except the one it defines
-function LinkedText({ text, defines, onSelect }: {
+// How many pixels the pointer can move during a click before it counts as a drag
+const DRAG_DISTANCE = 10;
+
+// Text with a button for each glossary term in it that shows the term's definition. If the text
+// is itself a definition, `defines` is the entry it belongs to, which it won't link to. Has to be
+// in a GlossaryProvider, which shows the definitions.
+export default function GlossaryText({ text, defines }: {
   text: string;
   defines?: GlossaryEntry;
-  onSelect: (entry: GlossaryEntry) => void;
 }) {
+  const showDefinition = useContext(GlossaryContext);
   const parts = useMemo(() => splitByTerms(text, glossary), [text]);
+  const pointerStart = useRef<{ x: number; y: number }>();
+
+  const onPointerDown = ({ clientX, clientY }: PointerEvent) => {
+    pointerStart.current = { x: clientX, y: clientY };
+  };
+  // Dragging the bottom sheet by a term ends with a click on the term, even though the pointer
+  // is somewhere else by then. Clicks from the keyboard have a detail of 0 and no position.
+  const isDrag = ({ clientX, clientY, detail }: MouseEvent) => {
+    const start = pointerStart.current;
+    pointerStart.current = undefined;
+    if (!start || detail === 0) return false;
+    return Math.hypot(clientX - start.x, clientY - start.y) > DRAG_DISTANCE;
+  };
+
   return parts.map(({ text: partText, entry }, i) => (
     entry && entry !== defines
       ? (
@@ -24,60 +38,14 @@ function LinkedText({ text, defines, onSelect }: {
             key={i}
             type="button"
             className="GlossaryTerm"
-            onClick={() => onSelect(entry)}
+            onPointerDown={onPointerDown}
+            onClick={event => {
+              if (!isDrag(event)) showDefinition(entry);
+            }}
           >
             {partText}
           </button>
         )
       : partText
   ));
-}
-
-// Text with buttons that show the definitions of the glossary terms in it
-export default function GlossaryText({ text }: { text: string }) {
-  // The entry on display, after the ones whose definitions led to it. Stays set while the dialog
-  // closes so its content doesn't disappear first.
-  const [trail, setTrail] = useState<GlossaryEntry[]>([]);
-  const [open, setOpen] = useState(false);
-  const entry = trail.at(-1);
-
-  return (
-    <>
-      <LinkedText
-        text={text}
-        onSelect={selected => {
-          setTrail([selected]);
-          setOpen(true);
-        }}
-      />
-      { entry && (
-        <Dialog
-          open={open}
-          onClose={() => setOpen(false)}
-          maxWidth="xs"
-          aria-labelledby="glossary-term"
-        >
-          <DialogTitle id="glossary-term">{upperFirst(entry.term)}</DialogTitle>
-          <DialogContent>
-            <LinkedText
-              text={entry.definition}
-              defines={entry}
-              onSelect={selected => setTrail([...trail, selected])}
-            />
-          </DialogContent>
-          <DialogActions>
-            { trail.length > 1 && (
-              <Button onClick={() => setTrail(trail.slice(0, -1))}>Back</Button>
-            ) }
-            { entry.source && (
-              <Button href={entry.source} target="_blank" rel="noreferrer">
-                Wikipedia
-              </Button>
-            ) }
-            <Button onClick={() => setOpen(false)}>Close</Button>
-          </DialogActions>
-        </Dialog>
-      ) }
-    </>
-  );
 }

@@ -5,6 +5,7 @@ import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import type { Map } from 'maplibre-gl';
 
+import GlossaryProvider from '../../glossary/GlossaryProvider';
 import type { RockUnit, UnderfootFeature, WaterFeature } from '../../packs/types';
 import RocksHeader from './RocksHeader';
 import RocksBody from './RocksBody';
@@ -35,59 +36,61 @@ function MapBottomSheet({ feature, mapType, map }: Props) {
   const isRockUnit = mapType === 'rocks' && !(feature && 'layer' in feature);
 
   return (
-    <Vaul.Root
-      open
-      snapPoints={[CLOSED_HEIGHT, 1]}
-      activeSnapPoint={snap}
-      setActiveSnapPoint={setSnap}
-      dismissible={false}
-      modal={false}
-    >
-      <Vaul.Portal>
-        <Vaul.Content
-          style={{
-            position: 'fixed',
-            width: '100%',
-            height: '100%',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            // the rest is gravy
-            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-            zIndex: 1101,
-          }}
-        >
-          <div className={`MapBottomSheet ${snap === 1 ? 'open' : ''} ${scrollable ? 'scrollable' : ''}`}>
-            <div
-              className="MapBottomSheetHeader"
-              style={{ height: CLOSED_HEIGHT }}
-            >
-              <div className="MapBottomSheetHeaderContent">
+    <GlossaryProvider>
+      <Vaul.Root
+        open
+        snapPoints={[CLOSED_HEIGHT, 1]}
+        activeSnapPoint={snap}
+        setActiveSnapPoint={setSnap}
+        dismissible={false}
+        modal={false}
+      >
+        <Vaul.Portal>
+          <Vaul.Content
+            style={{
+              position: 'fixed',
+              width: '100%',
+              height: '100%',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              // the rest is gravy
+              backgroundColor: 'rgba(255, 255, 255, 0.95)',
+              zIndex: 1101,
+            }}
+          >
+            <div className={`MapBottomSheet ${snap === 1 ? 'open' : ''} ${scrollable ? 'scrollable' : ''}`}>
+              <div
+                className="MapBottomSheetHeader"
+                style={{ height: CLOSED_HEIGHT }}
+              >
+                <div className="MapBottomSheetHeaderContent">
+                  { isRockUnit
+                    ? <RocksHeader feature={feature as RockUnit} />
+                    : <WaterHeader feature={feature as WaterFeature} />}
+                </div>
+                <div className="MapBottomSheetHeaderActions">
+                  <IconButton
+                    aria-label="show full feature properties"
+                    onClick={() => setSnap(snap === 1 ? CLOSED_HEIGHT : 1)}
+                  >
+                    { snap === 1
+                      ? <CloseFullscreenIcon />
+                      : <OpenInFullIcon />}
+                  </IconButton>
+                </div>
+              </div>
+              <div className="MapBottomSheetBody" ref={bodyRef}>
                 { isRockUnit
-                  ? <RocksHeader feature={feature as RockUnit} />
-                  : <WaterHeader feature={feature as WaterFeature} />}
-              </div>
-              <div className="MapBottomSheetHeaderActions">
-                <IconButton
-                  aria-label="show full feature properties"
-                  onClick={() => setSnap(snap === 1 ? CLOSED_HEIGHT : 1)}
-                >
-                  { snap === 1
-                    ? <CloseFullscreenIcon />
-                    : <OpenInFullIcon />}
-                </IconButton>
+                  ? <RocksBody feature={feature as RockUnit} descRef={descRef} />
+                  : <WaterBody feature={feature as WaterFeature} />}
+                <OsmEditLink feature={feature} map={map} />
               </div>
             </div>
-            <div className="MapBottomSheetBody" ref={bodyRef}>
-              { isRockUnit
-                ? <RocksBody feature={feature as RockUnit} descRef={descRef} />
-                : <WaterBody feature={feature as WaterFeature} />}
-              <OsmEditLink feature={feature} map={map} />
-            </div>
-          </div>
-        </Vaul.Content>
-      </Vaul.Portal>
-    </Vaul.Root>
+          </Vaul.Content>
+        </Vaul.Portal>
+      </Vaul.Root>
+    </GlossaryProvider>
   );
 }
 
