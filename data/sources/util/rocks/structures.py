@@ -12,8 +12,9 @@ from glob import glob
 
 import fiona
 
-from .. import call_cmd, extract_e00, log, make_work_dir
+from .. import call_cmd, extless_basename, extract_e00, log, make_work_dir
 from ..proj import SRS
+from . import E00CONV
 
 # Names of the GeoJSON files, without the extension, and the types of their attributes in the
 # database
@@ -48,7 +49,10 @@ def certainty_from_ltype(ltype):
     located". None if it doesn't say"""
     ltype = ltype.lower()
     for pattern, certainty in (
-        ("concealed", "concealed"),
+        # Labels get cut off at 35 characters, sometimes in the middle of this word
+        ("conceal", "concealed"),
+        # USGS metadata describes the location of "uncertain" lines the same way as "inferred"
+        ("uncertain", "inferred"),
         ("inferred", "inferred"),
         ("approx", "approximate"),
         ("certain", "certain"),
@@ -58,10 +62,14 @@ def certainty_from_ltype(ltype):
     return None
 
 
-def fault_from_ltype(ltype, upper_plate_side=None):
+def fault_from_ltype(
+    ltype,
+    upper_plate_side=None,
+    upper_plate_types=FAULT_TYPES_WITH_UPPER_PLATE
+):
     """Attributes of a fault from the label of a line in an ALACARTE coverage, e.g. "s.s.
     fault, r.l., approx. located", or None if the line isn't a fault"""
-    ltype = (ltype or "").lower()
+    ltype = (ltype or "").lower().replace("thurst", "thrust")
     if not re.search(r"\b(fault|thrust)\b", ltype):
         return None
     fault_type = None
@@ -83,9 +91,7 @@ def fault_from_ltype(ltype, upper_plate_side=None):
         "slip": slip,
         "certainty": certainty_from_ltype(ltype),
         "queried": "queried" in ltype,
-        "dip_side": (
-            upper_plate_side if fault_type in FAULT_TYPES_WITH_UPPER_PLATE else None
-        ),
+        "dip_side": upper_plate_side if fault_type in upper_plate_types else None,
     }
 
 
@@ -105,18 +111,25 @@ def fold_from_ltype(ltype):
 
 def dip_from_pttype(pttype, strike, dip):
     """Attributes of a strike and dip measurement from a point in an ALACARTE coverage, or
-    None if they don't make sense. pttype is a label like "ot bedding w/tops", where "ot"
-    means overturned"""
+    None if they don't make sense or measure something else, like the trend of a fold or the
+    dip of a fault. pttype is a label like "ot bedding w/tops", where "ot" means
+    overturned"""
     if strike is None or dip is None or not 0 <= dip <= 90 or not 0 <= strike <= 360:
         return None
-    pttype = (pttype or "").lower()
+    pttype = (pttype or "").strip().lower()
     types = [name for name in ("bedding", "foliation", "joint") if name in pttype]
+    if pttype and not types:
+        return None
+    # Published maps draw these with the symbol for sloping layers but no number, so the dip
+    # is unknown
+    if dip == 0 and not re.search(r"\b(flat|horz|horizontal)\b", pttype):
+        return None
     return {
         "type": " and ".join(types) or None,
         "strike": int(strike) % 360,
         "dip": int(dip),
         "overturned": bool(re.search(r"\b(ot|overturned)\b", pttype)),
-        "approximate": "approx" in pttype,
+        "approximate": bool(re.search(r"approx|estimated", pttype)),
     }
 
 
@@ -164,12 +177,39 @@ def write_structures(name, features, srs):
     call_cmd(["ogr2ogr", "-s_srs", srs, "-t_srs", SRS, path, unprojected_path])
 
 
+def faults_from_shapefile(path, **kwargs):
+    """GeoJSON features for the faults in a shapefile of lines with ALACARTE labels. Takes the
+    same keyword arguments as fault_from_ltype"""
+    return _features(
+        _records(path), lambda props: fault_from_ltype(props.get("LTYPE"), **kwargs))
+
+
+def _extract_e00s(pattern, uncompress):
+    """Extract the e00 files or coverages that match a pattern and return the paths of the
+    directories of shapefiles"""
+    paths = sorted(glob(pattern))
+    if not paths:
+        raise ValueError(f"No files match {pattern}")
+    if uncompress:
+        uncompressed_paths = [f"{extless_basename(path)}-uncompressed.e00" for path in paths]
+        for path, uncompressed_path in zip(paths, uncompressed_paths):
+            if not os.path.isfile(uncompressed_path):
+                call_cmd([E00CONV, path, uncompressed_path])
+        paths = uncompressed_paths
+    return [extract_e00(path) for path in paths]
+
+
 def process_alacarte_structures(
     base_path,
     lines_path,
     structures_path,
     srs,
-    upper_plate_side=None
+    *,
+    upper_plate_side=None,
+    upper_plate_types=FAULT_TYPES_WITH_UPPER_PLATE,
+    pttypes=None,
+    unknown_dip=None,
+    uncompress_e00=False
 ):
     """Process the structures in USGS databases made with ALACARTE, which are ArcInfo
     coverages with the same labels for lines and points. Run this after process_usgs_source,
@@ -177,7 +217,11 @@ def process_alacarte_structures(
 
     Measurements are assumed to follow the right-hand rule, i.e. layers dip to the right of
     the direction of strike. Check that before using this for a source, e.g. by checking
-    that layers on either side of a syncline dip toward it.
+    that layers on either side of a syncline dip toward it, or that the ticks on the symbols
+    on the published map are on that side.
+
+    Points with labels that aren't for layers of rock are left out, so check for labels that
+    should be in pttypes, too.
 
     Args:
       base_path: path to the source module's __init__.py
@@ -190,28 +234,40 @@ def process_alacarte_structures(
         over the other, "left" or "right", going the direction the line was drawn. The
         coverages don't say, so compare them with the triangles on the published map. If you
         don't know, leave it out, and the map won't show triangles
+      upper_plate_types (optional): Types of faults upper_plate_side applies to, if the
+        published map only has triangles on some of them
+      pttypes (optional): Labels of points that mean something else in this source, and the
+        ALACARTE labels to use instead, e.g. {"inclined cleavage": "bedding"}
+      unknown_dip (optional): Dip the source uses for measurements that don't have one
+      uncompress_e00 (optional): Whether the e00 files are compressed
     """
     os.chdir(make_work_dir(base_path))
-    line_dirs = [extract_e00(path) for path in sorted(glob(lines_path))]
-    structure_dirs = [extract_e00(path) for path in sorted(glob(structures_path))]
+    pttypes = pttypes or {}
     faults = []
     folds = []
     dips = []
-    for path in line_dirs:
-        faults += _features(
-            _records(os.path.join(path, "ARC.shp")),
-            lambda props: fault_from_ltype(props.get("LTYPE"), upper_plate_side)
+    for path in _extract_e00s(lines_path, uncompress_e00):
+        faults += faults_from_shapefile(
+            os.path.join(path, "ARC.shp"),
+            upper_plate_side=upper_plate_side,
+            upper_plate_types=upper_plate_types
         )
-    for path in structure_dirs:
+
+    def dip_from_properties(props):
+        pttype = (props.get("PTTYPE") or "").strip()
+        dip = props.get("DIP")
+        return dip_from_pttype(
+            pttypes.get(pttype, pttype),
+            props.get("STRIKE"),
+            None if dip == unknown_dip else dip
+        )
+
+    for path in _extract_e00s(structures_path, uncompress_e00):
         folds += _features(
             _records(os.path.join(path, "ARC.shp")),
             lambda props: fold_from_ltype(props.get("LTYPE"))
         )
-        dips += _features(
-            _records(os.path.join(path, "LAB.shp")),
-            lambda props: dip_from_pttype(
-                props.get("PTTYPE"), props.get("STRIKE"), props.get("DIP"))
-        )
+        dips += _features(_records(os.path.join(path, "LAB.shp")), dip_from_properties)
     write_structures("faults", faults, srs)
     write_structures("folds", folds, srs)
     write_structures("dips", dips, srs)
