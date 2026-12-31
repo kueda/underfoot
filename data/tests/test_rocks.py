@@ -225,12 +225,22 @@ def test_make_pmtiles_removes_the_exported_units(monkeypatch, tmp_path):
     assert not os.path.exists(export_cmd[export_cmd.index("GeoJSONSeq") + 1])
 
 
-def test_make_rocks_passes_the_maxzoom_to_make_pmtiles(monkeypatch):
+def test_make_rocks_passes_the_maxzoom_and_names_the_structures_file(monkeypatch):
     captured = {}
     monkeypatch.setattr(rocks, "make_database", lambda: None)
     monkeypatch.setattr(rocks, "load_units", lambda *args, **kwargs: None)
-    monkeypatch.setattr(rocks, "make_pmtiles", lambda *args, **kwargs: captured.update(kwargs))
 
-    rocks.make_rocks(["fake_source"], maxzoom=10)
+    def fake_make_pmtiles(*args, path, **kwargs):  # pylint: disable=unused-argument
+        captured.update(kwargs)
+        return path
+
+    monkeypatch.setattr(rocks, "make_pmtiles", fake_make_pmtiles)
+    monkeypatch.setattr(
+        rocks, "make_structures_pmtiles",
+        lambda path, **kwargs: captured.update(structures_path=path))
+
+    rocks.make_rocks(["fake_source"], path="build/rocks.pmtiles", maxzoom=10)
 
     assert captured["maxzoom"] == 10
+    # build-pack.yml only keeps files that start with "rocks-" with the rocks layer
+    assert captured["structures_path"] == "build/rocks-structures.pmtiles"

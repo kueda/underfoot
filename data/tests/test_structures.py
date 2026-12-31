@@ -1,0 +1,101 @@
+# pylint: disable=missing-function-docstring
+"""Tests for structures.py against a real PostGIS database"""
+
+import json
+import uuid
+
+import psycopg2
+import pytest
+
+import structures
+from database import DBNAME
+from sources import util
+
+
+@pytest.fixture(name="mask_table_name")
+def fixture_mask_table_name(monkeypatch):
+    """A mask that covers x from 0 to 1, with tables for structures that aren't the ones
+    real builds use"""
+    try:
+        psycopg2.connect(f"dbname={DBNAME}").close()
+    except psycopg2.OperationalError:
+        pytest.skip("needs a PostGIS database")
+    prefix = f"test_{uuid.uuid4().hex[:8]}"
+    monkeypatch.setattr(structures, "table_name_for", lambda name: f"{prefix}_{name}")
+    structures.create_tables()
+    mask_table_name = f"{prefix}_mask"
+    util.run_sql(f"""
+        CREATE TABLE {mask_table_name} AS
+        SELECT ST_Multi(ST_MakeEnvelope(0, 0, 1, 1, 4326)) AS geom
+    """)
+    yield mask_table_name
+    for name in ["mask", *structures.STRUCTURE_ATTRIBUTES]:
+        util.run_sql(f"DROP TABLE IF EXISTS {prefix}_{name}")
+
+
+def write_geojson(work_path, name, features):
+    (work_path / f"{name}.geojson").write_text(json.dumps({
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": properties, "geometry": {
+                "type": "Point" if name == "dips" else "LineString",
+                "coordinates": coordinates
+            }}
+            for properties, coordinates in features
+        ]
+    }), encoding="utf-8")
+
+
+def rows(name, columns):
+    return util.run_sql(f"SELECT {columns} FROM {structures.table_name_for(name)} ORDER BY 1")
+
+
+def test_load_source_structures_does_nothing_without_files(mask_table_name, tmp_path):
+    structures.load_source_structures("foo", tmp_path, mask_table_name)
+    assert rows("faults", "source") == []
+
+
+def test_load_source_structures_keeps_everything_without_a_mask(
+        mask_table_name, tmp_path):  # pylint: disable=unused-argument
+    fault = {"type": "thrust", "slip": None, "certainty": "certain", "queried": False,
+             "dip_side": "right"}
+    write_geojson(tmp_path, "faults", [(fault, [[0.5, 0.5], [2, 0.5]])])
+    structures.load_source_structures("foo", tmp_path)
+    assert rows("faults", "source, type, slip, queried, dip_side, ST_AsText(geom)") == [
+        ("foo", "thrust", None, False, "right", "LINESTRING(0.5 0.5,2 0.5)")
+    ]
+
+
+# The side a fault dips toward is relative to the direction of the line
+@pytest.mark.parametrize("coordinates, expected", [
+    ([[0.5, 0.5], [2, 0.5], [3, 0.7]], ["LINESTRING(1 0.5,2 0.5,3 0.7)"]),
+    ([[3, 0.7], [2, 0.5], [0.5, 0.5]], ["LINESTRING(3 0.7,2 0.5,1 0.5)"]),
+    # In one side and out the other
+    ([[2, 0.5], [-1, 0.5]], ["LINESTRING(0 0.5,-1 0.5)", "LINESTRING(2 0.5,1 0.5)"]),
+    # Outside the mask
+    ([[3, 2], [2, 2]], ["LINESTRING(3 2,2 2)"]),
+    # All inside the mask
+    ([[0.2, 0.5], [0.8, 0.5]], []),
+])
+def test_load_source_structures_clips_lines_and_keeps_their_direction(
+        mask_table_name, tmp_path, coordinates, expected):
+    write_geojson(tmp_path, "faults", [({"dip_side": "right"}, coordinates)])
+    structures.load_source_structures("foo", tmp_path, mask_table_name)
+    assert [row[0] for row in rows("faults", "ST_AsText(geom)")] == expected
+
+
+def test_load_source_structures_leaves_out_points_in_the_mask(mask_table_name, tmp_path):
+    write_geojson(tmp_path, "dips", [
+        ({"strike": 10, "dip": 45}, [0.5, 0.5]),
+        ({"strike": 20, "dip": 50}, [2, 0.5]),
+    ])
+    structures.load_source_structures("foo", tmp_path, mask_table_name)
+    assert rows("dips", "strike, dip") == [(20, 50)]
+
+
+def test_make_structures_pmtiles_removes_an_old_file_if_there_are_no_structures(
+        mask_table_name, tmp_path):  # pylint: disable=unused-argument
+    path = tmp_path / "rocks-structures.pmtiles"
+    path.write_text("old")
+    assert structures.make_structures_pmtiles(str(path)) is None
+    assert not path.exists()

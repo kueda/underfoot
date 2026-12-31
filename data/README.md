@@ -48,6 +48,24 @@ Each source is an executable Python script that creates a directory at `sources/
     1. `est_age`: Estimated age of the unit
 1. A JSON file named `citation.json` containing a single-item array of [CSL Data](https://github.com/citation-style-language/schema/blob/master/csl-data.json) items of the kind exported from Zotero.
 
+1. Optionally, GeoJSON files of geologic structures, if the source has them. `process_alacarte_structures` in `sources/util/rocks/structures.py` writes these for USGS databases made with ALACARTE.
+    1. `faults.geojson`: `LineString`s with the following properties. Which side is left or right depends on the direction of the line, so don't reverse them.
+        1. `type`: `thrust`, `reverse`, `normal`, `strike-slip`, or null if the source doesn't say
+        1. `slip`: `right-lateral`, `left-lateral`, or null
+        1. `certainty`: how sure the source is of the location, one of `certain`, `approximate`, `inferred`, `concealed`, or null
+        1. `queried`: boolean, whether the source marks it as questionable
+        1. `dip_side`: for a thrust or reverse fault, `left` or `right`, the side that was pushed up and over the other, which is also the way the fault dips. Null if you haven't confirmed it, e.g. by comparing with the triangles on the published map
+    1. `folds.geojson`: `LineString`s along the axes of folds
+        1. `type`: `anticline` or `syncline`
+        1. `certainty`: same as for faults
+        1. `overturned`: boolean
+    1. `dips.geojson`: `Point`s where the strike and dip of rock layers were measured
+        1. `type`: what was measured, e.g. `bedding`, `foliation`, or `joint`
+        1. `strike`: degrees clockwise from north, following the right-hand rule, i.e. the layers dip to the right of this direction
+        1. `dip`: degrees down from horizontal
+        1. `overturned`: boolean
+        1. `approximate`: boolean
+
 ## Water
 
 1. A [GeoPackage](https://www.geopackage.org/) named `waterbodies.gpkg` containing a single `waterbodies` layer with the following properties:

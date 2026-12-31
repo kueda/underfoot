@@ -73,6 +73,11 @@ into the `underfoot` PostGIS database (`underfoot_osm` for OSM), and writes
 PMTiles to `build/`. Cached source output lives in `sources/work-<name>/` and is
 reused across builds unless a `--clean` or `--clean-<layer>` flag is passed.
 
+Some rocks sources also have faults, folds, and strike and dip measurements. `structures.py`
+clips those by the same mask as the units and writes them to `rocks-structures.pmtiles` as
+part of the rocks layer, only for packs that have any. The name has to start with `rocks-`
+so `build-pack.yml` keeps it with the rocks layer.
+
 A pack's `osm` is the URL of an OSM extract, or a list of them for a pack that spans
 extracts. `osm.py` merges a list into a single `merged-<hash>.osm.pbf` with pyosmium.
 
