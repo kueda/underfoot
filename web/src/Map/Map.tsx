@@ -38,10 +38,11 @@ import {
 import { nearestLineFeature, nearestPointFeature } from './nearestLineFeature';
 import type { Structure } from './structures/describe';
 import {
+  CONTACTS_LAYER_ID,
   DIPS_LAYER_ID,
   FAULTS_LAYER_ID,
   FOLDS_LAYER_ID,
-  STRUCTURE_LAYERS,
+  layerVisibility,
 } from './structures/styles';
 import StructuresButton from './structures/StructuresButton';
 import { Citations, UnderfootFeatures } from './types';
@@ -273,12 +274,11 @@ export default function UnderfootMap() {
   // it loads
   useEffect(() => {
     const mapInstance = map.current;
-    if (!mapInstance || !loadedPackId) return;
-    for (const group of structureGroups) {
-      const visibility = structureVisibility[group] ? 'visible' : 'none';
-      for (const { id } of STRUCTURE_LAYERS[group]) {
-        if (mapInstance.getLayer(id)) mapInstance.setLayoutProperty(id, 'visibility', visibility);
-      }
+    if (!mapInstance || !loadedPackId || structureGroups.length === 0) return;
+    const hasContacts = Boolean(mapInstance.getLayer(CONTACTS_LAYER_ID));
+    const visibilities = layerVisibility(structureVisibility, hasContacts);
+    for (const [id, visibility] of Object.entries(visibilities)) {
+      if (mapInstance.getLayer(id)) mapInstance.setLayoutProperty(id, 'visibility', visibility);
     }
   }, [loadedPackId, structureGroups, structureVisibility]);
 

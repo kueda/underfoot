@@ -14,7 +14,7 @@ import {
   TraceDirection,
 } from './flowTrace';
 import type { PatternShape } from './pattern';
-import { STRUCTURE_SYMBOLS } from './structures/styles';
+import { STRUCTURE_SYMBOLS, UNIT_LINES_LAYER_ID } from './structures/styles';
 
 const COLORS = {
   artificialWater: '#FF7F00',
@@ -713,7 +713,7 @@ const ROCK_STYLE: StyleSpecification = {
       },
     },
     {
-      'id': 'units-lines',
+      'id': UNIT_LINES_LAYER_ID,
       'source': 'rocks',
       'minzoom': 12,
       'source-layer': 'rock_units',

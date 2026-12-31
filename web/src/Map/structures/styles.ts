@@ -1,3 +1,4 @@
+import { mapValues } from 'lodash';
 import type {
   DataDrivenPropertyValueSpecification,
   ExpressionSpecification,
@@ -72,6 +73,10 @@ const DIP_LABEL_OFFSET_EXP: DataDrivenPropertyValueSpecification<[number, number
 export const FAULTS_LAYER_ID = 'structures-faults';
 export const FOLDS_LAYER_ID = 'structures-folds';
 export const DIPS_LAYER_ID = 'structures-dips';
+// Outlines of units on the rocks map
+export const UNIT_LINES_LAYER_ID = 'units-lines';
+// The same, but without the edges along faults
+export const CONTACTS_LAYER_ID = 'structures-contacts';
 
 export const STRUCTURE_LAYERS: Record<StructureGroup, LayerSpecification[]> = {
   faults: [
@@ -192,6 +197,23 @@ function keepInTiles(tileLayer: string): LayerSpecification {
   };
 }
 
+// Whether to show each layer that depends on which structures are visible. While faults are,
+// contacts replace the usual unit outlines, which would show between the dashes of faults.
+export function layerVisibility(
+  visible: Record<StructureGroup, boolean>,
+  hasContacts: boolean,
+): Record<string, 'visible' | 'none'> {
+  const shown: Record<string, boolean> = {};
+  if (hasContacts) {
+    shown[UNIT_LINES_LAYER_ID] = !visible.faults;
+    shown[CONTACTS_LAYER_ID] = visible.faults;
+  }
+  for (const group of Object.keys(STRUCTURE_LAYERS) as StructureGroup[]) {
+    for (const { id } of STRUCTURE_LAYERS[group]) shown[id] = visible[group];
+  }
+  return mapValues(shown, isShown => (isShown ? 'visible' : 'none'));
+}
+
 // Adds the structures a pack has to a style, under its roads and labels.
 // tileLayers are the layers in the pack's structure tiles.
 export function addStructures(
@@ -202,19 +224,29 @@ export function addStructures(
     visible: Record<StructureGroup, boolean>;
   },
 ): StyleSpecification {
-  const groups = Object.keys(STRUCTURE_LAYERS) as StructureGroup[];
-  const layers = groups.flatMap(group => {
-    const visibility = visible[group] ? 'visible' as const : 'none' as const;
-    return STRUCTURE_LAYERS[group]
-      .filter(layer => 'source-layer' in layer && tileLayers.includes(layer['source-layer'] ?? ''))
-      .map((layer): LayerSpecification => {
-        if (layer.type === 'line') return { ...layer, layout: { ...layer.layout, visibility } };
-        if (layer.type === 'symbol') return { ...layer, layout: { ...layer.layout, visibility } };
-        return layer;
-      });
+  const hasContacts = tileLayers.includes('contacts');
+  const visibility = layerVisibility(visible, hasContacts);
+  function withVisibility(layer: LayerSpecification): LayerSpecification {
+    return {
+      ...layer,
+      layout: { ...layer.layout, visibility: visibility[layer.id] },
+    };
+  }
+  const structureLayers = Object.values(STRUCTURE_LAYERS).flat()
+    .filter(layer => 'source-layer' in layer && tileLayers.includes(layer['source-layer'] ?? ''))
+    .map(withVisibility);
+  const layers = style.layers.flatMap(layer => {
+    if (layer.id !== UNIT_LINES_LAYER_ID || !hasContacts) return [layer];
+    const contacts = {
+      ...layer,
+      'id': CONTACTS_LAYER_ID,
+      'source': 'structures',
+      'source-layer': 'contacts',
+    } as LayerSpecification;
+    return [withVisibility(layer), withVisibility(contacts)];
   });
-  const waysIndex = style.layers.findIndex(l => 'source' in l && l.source === 'ways');
-  const index = waysIndex === -1 ? style.layers.length : waysIndex;
+  const waysIndex = layers.findIndex(l => 'source' in l && l.source === 'ways');
+  const index = waysIndex === -1 ? layers.length : waysIndex;
   return {
     ...style,
     sources: {
@@ -226,10 +258,10 @@ export function addStructures(
       },
     },
     layers: [
-      ...style.layers.slice(0, index),
+      ...layers.slice(0, index),
       ...tileLayers.map(keepInTiles),
-      ...layers,
-      ...style.layers.slice(index),
+      ...structureLayers,
+      ...layers.slice(index),
     ],
   };
 }

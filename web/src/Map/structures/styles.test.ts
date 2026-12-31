@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { PATTERNS, ROCK_STYLE } from '../mapStyles';
 import { patternSvg } from '../pattern';
-import { DIPS_LAYER_ID, STRUCTURE_LAYERS, addStructures, structureGroups } from './styles';
+import {
+  CONTACTS_LAYER_ID,
+  DIPS_LAYER_ID,
+  STRUCTURE_LAYERS,
+  UNIT_LINES_LAYER_ID,
+  addStructures,
+  structureGroups,
+} from './styles';
 
 const ALL_TILE_LAYERS = ['faults', 'folds', 'dips'];
 
@@ -69,10 +76,49 @@ describe('addStructures', () => {
   });
 });
 
+describe('unit outlines', () => {
+  function outlines(tileLayers: string[], visible: { faults: boolean; dips: boolean }) {
+    return rocksWith(tileLayers, visible).layers
+      .filter(({ id }) => [UNIT_LINES_LAYER_ID, CONTACTS_LAYER_ID].includes(id));
+  }
+
+  function shownOutlines(tileLayers: string[], visible: { faults: boolean; dips: boolean }) {
+    return outlines(tileLayers, visible)
+      .filter(({ layout }) => layout?.visibility !== 'none')
+      .map(({ id }) => id);
+  }
+
+  const WITH_CONTACTS = [...ALL_TILE_LAYERS, 'contacts'];
+
+  it('leaves out edges along faults while faults are showing', () => {
+    expect(shownOutlines(WITH_CONTACTS, { faults: true, dips: false })).toEqual([CONTACTS_LAYER_ID]);
+  });
+
+  it('has every edge while faults are hidden', () => {
+    expect(shownOutlines(WITH_CONTACTS, { faults: false, dips: true }))
+      .toEqual([UNIT_LINES_LAYER_ID]);
+  });
+
+  it('has every edge if the tiles have no contacts', () => {
+    expect(shownOutlines(ALL_TILE_LAYERS, { faults: true, dips: false }))
+      .toEqual([UNIT_LINES_LAYER_ID]);
+  });
+
+  it('looks the same either way', () => {
+    const [unitLines, contacts] = outlines(WITH_CONTACTS, { faults: true, dips: false });
+    expect(contacts.paint).toEqual(unitLines.paint);
+    expect(contacts.minzoom).toBe(unitLines.minzoom);
+  });
+
+  it('makes a valid style with contacts', () => {
+    expect(validateStyleMin(rocksWith(WITH_CONTACTS))).toEqual([]);
+  });
+});
+
 describe('structureGroups', () => {
   it('only has groups with something to show', () => {
     expect(structureGroups([])).toEqual([]);
-    expect(structureGroups(['faults'])).toEqual(['faults']);
+    expect(structureGroups(['faults', 'contacts'])).toEqual(['faults']);
     expect(structureGroups(['dips'])).toEqual(['dips']);
     expect(structureGroups(ALL_TILE_LAYERS)).toEqual(['faults', 'dips']);
   });
