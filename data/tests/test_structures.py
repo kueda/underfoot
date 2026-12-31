@@ -29,7 +29,7 @@ def fixture_mask_table_name(monkeypatch):
         SELECT ST_Multi(ST_MakeEnvelope(0, 0, 1, 1, 4326)) AS geom
     """)
     yield mask_table_name
-    for name in ["mask", *structures.STRUCTURE_ATTRIBUTES]:
+    for name in ["mask", "units", "contacts", *structures.STRUCTURE_ATTRIBUTES]:
         util.run_sql(f"DROP TABLE IF EXISTS {prefix}_{name}")
 
 
@@ -91,6 +91,59 @@ def test_load_source_structures_leaves_out_points_in_the_mask(mask_table_name, t
     ])
     structures.load_source_structures("foo", tmp_path, mask_table_name)
     assert rows("dips", "strike, dip") == [(20, 50)]
+
+
+def make_units(mask_table_name, *wkts):
+    units_table_name = mask_table_name.replace("_mask", "_units")
+    values = ", ".join(f"('foo', ST_Multi(ST_GeomFromText('{wkt}', 4326)))" for wkt in wkts)
+    util.run_sql(f"CREATE TABLE {units_table_name} (source text, geom geometry)")
+    util.run_sql(f"INSERT INTO {units_table_name} VALUES {values}")
+    return units_table_name
+
+
+def contacts_match(expected_wkt):
+    """Whether contacts cover the same lines, give or take the distance from faults"""
+    return util.run_sql(f"""
+        SELECT ST_HausdorffDistance(ST_Collect(geom), ST_GeomFromText('{expected_wkt}', 4326))
+        FROM {structures.table_name_for("contacts")}
+    """)[0][0] < 2 * structures.CONTACT_FAULT_DISTANCE
+
+
+# Two units side by side that share the edge where x is 1
+LEFT_UNIT = "POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))"
+RIGHT_UNIT = "POLYGON((1 0, 2 0, 2 1, 1 1, 1 0))"
+# Doesn't touch either of them
+FAR_FAULT = [[5, 5], [6, 6]]
+
+
+def test_load_contacts_leaves_out_edges_along_faults(mask_table_name, tmp_path):
+    write_geojson(tmp_path, "faults", [({}, [[1, -1], [1, 0], [1, 1], [1, 2]])])
+    structures.load_source_structures("foo", tmp_path)
+    structures.load_contacts(make_units(mask_table_name, LEFT_UNIT, RIGHT_UNIT))
+    assert contacts_match("MULTILINESTRING((1 0, 0 0, 0 1, 1 1), (1 0, 2 0, 2 1, 1 1))")
+    # The points the lines go through would match even with the edge along the fault
+    assert rows("contacts", "round(sum(ST_Length(geom))::numeric, 3)") == [(6,)]
+
+
+def test_load_contacts_only_has_shared_edges_once(mask_table_name, tmp_path):
+    write_geojson(tmp_path, "faults", [({}, FAR_FAULT)])
+    structures.load_source_structures("foo", tmp_path)
+    structures.load_contacts(make_units(mask_table_name, LEFT_UNIT, RIGHT_UNIT))
+    assert rows("contacts", "round(sum(ST_Length(geom))::numeric, 3)") == [(7,)]
+
+
+def test_load_contacts_ignores_slits_in_units(mask_table_name, tmp_path):
+    write_geojson(tmp_path, "faults", [({}, FAR_FAULT)])
+    structures.load_source_structures("foo", tmp_path)
+    structures.load_contacts(make_units(
+        mask_table_name,
+        "POLYGON((0 0, 1 0, 1 0.5, 0.5 0.5, 1 0.5000001, 1 1, 0 1, 0 0))"))
+    assert rows("contacts", "round(sum(ST_Length(geom))::numeric, 3)") == [(4,)]
+
+
+def test_load_contacts_does_nothing_without_faults(mask_table_name):
+    structures.load_contacts(make_units(mask_table_name, LEFT_UNIT, RIGHT_UNIT))
+    assert rows("contacts", "ST_AsText(geom)") == []
 
 
 def test_make_structures_pmtiles_removes_an_old_file_if_there_are_no_structures(

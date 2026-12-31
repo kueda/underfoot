@@ -20,7 +20,12 @@ from sources import util
 from sources.util import rocks
 from sources.util.citations import load_citation_for_source, CITATIONS_TABLE_NAME
 from database import DBNAME, SRID, make_database
-from structures import create_tables, load_source_structures, make_structures_pmtiles
+from structures import (
+    create_tables,
+    load_contacts,
+    load_source_structures,
+    make_structures_pmtiles,
+)
 
 NUM_PROCESSES = 4
 
@@ -388,6 +393,7 @@ def load_units(sources, clean=False, procs=NUM_PROCESSES):
         else:
             util.update_masks_table(
                 MASK_TABLE_NAME, work_source_table_name, buff=MASK_BUFFER)
+    load_contacts(FINAL_TABLE_NAME)
     util.log(f"Database {DBNAME} created with table {FINAL_TABLE_NAME}")
 
 
