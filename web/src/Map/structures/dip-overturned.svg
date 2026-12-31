@@ -5,7 +5,7 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 3V21 M17 12H9.5A2.5 2.5 0 0 1 9.5 7H12" stroke="white" stroke-width="4" />
+    <path d="M12 3V21 M17 12H9.5A2.5 2.5 0 0 1 9.5 7H12" stroke="white" stroke-opacity="0.7" stroke-width="3.5" />
     <path d="M12 3V21 M17 12H9.5A2.5 2.5 0 0 1 9.5 7H12" stroke="currentColor" stroke-width="1.75" />
   </g>
 </svg>

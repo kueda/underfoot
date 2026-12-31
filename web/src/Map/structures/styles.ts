@@ -13,7 +13,8 @@ const FAULT_COLOR = '#000000';
 // USGS maps don't agree on a color for folds, but a different one from faults
 // keeps them from looking like another kind of fault
 const FOLD_COLOR = '#C00000';
-const DIP_COLOR = '#000000';
+// There can be a lot of these, so they're lighter than faults
+const DIP_COLOR = '#555555';
 
 // Images Map.tsx draws for structures when the map asks for them
 export const STRUCTURE_SYMBOLS: Record<string, { shape: PatternShape; color: string }> = {
@@ -47,13 +48,11 @@ const CAP_EXP: DataDrivenPropertyValueSpecification<'butt' | 'round' | 'square'>
 
 const FAULT_WIDTH_EXP: ExpressionSpecification
   = ['interpolate', ['linear'], ['zoom'], 9, 1, 13, 2.5];
-const FAULT_CASING_WIDTH_EXP: ExpressionSpecification
-  = ['interpolate', ['linear'], ['zoom'], 9, 1.5, 13, 4.5];
 
 // Puts a measurement's number at the end of its tick. The tick points down the
 // dip, which is 90 degrees clockwise from strike, so east for layers that
 // strike north.
-const DIP_LABEL_DISTANCE = 1.3;
+const DIP_LABEL_DISTANCE = 1.1;
 const DIP_LABEL_OFFSET_EXP: DataDrivenPropertyValueSpecification<[number, number]> = [
   'interpolate',
   ['linear'],
@@ -76,18 +75,6 @@ export const DIPS_LAYER_ID = 'structures-dips';
 
 export const STRUCTURE_LAYERS: Record<StructureGroup, LayerSpecification[]> = {
   faults: [
-    // Keeps faults readable on dark units
-    {
-      'id': 'structures-faults-casing',
-      'source': 'structures',
-      'source-layer': 'faults',
-      'type': 'line',
-      'minzoom': 9,
-      'paint': {
-        'line-color': 'rgba(255,255,255,0.7)',
-        'line-width': FAULT_CASING_WIDTH_EXP,
-      },
-    },
     {
       'id': FAULTS_LAYER_ID,
       'source': 'structures',
@@ -166,6 +153,7 @@ export const STRUCTURE_LAYERS: Record<StructureGroup, LayerSpecification[]> = {
           ['==', ['get', 'overturned'], true], 'dip-overturned',
           'dip',
         ],
+        'icon-size': 0.75,
         'icon-rotate': ['get', 'strike'],
         'icon-rotation-alignment': 'map',
         'icon-padding': 0,
@@ -177,7 +165,7 @@ export const STRUCTURE_LAYERS: Record<StructureGroup, LayerSpecification[]> = {
           13, ['match', ['get', 'dip'], [0, 90], '', ['to-string', ['get', 'dip']]],
         ],
         'text-font': ['Noto Sans Bold'],
-        'text-size': 11,
+        'text-size': 10,
         'text-offset': DIP_LABEL_OFFSET_EXP,
         'text-optional': true,
         'text-padding': 0,

@@ -93,8 +93,8 @@ describe('strike and dip symbols', () => {
     [0, [1, 0]], [90, [0, 1]], [180, [-1, 0]], [270, [0, -1]],
   ])('puts the number down the dip for a strike of %d', (strike, [x, y]) => {
     const offset = evaluate(DIPS_LAYER_ID, 'text-offset', { strike, dip: 45 }) as number[];
-    expect(offset[0] / 1.3).toBeCloseTo(x);
-    expect(offset[1] / 1.3).toBeCloseTo(y);
+    expect(offset[0] / 1.1).toBeCloseTo(x);
+    expect(offset[1] / 1.1).toBeCloseTo(y);
   });
 });
 
