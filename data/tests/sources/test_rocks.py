@@ -406,14 +406,14 @@ def test_join_polygons_and_metadata_distinguishes_case_and_keeps_first_match(
         writer.writerow({"code": "Ocw", "title": "Chipman Formation"})
         writer.writerow({"code": "Ocw", "title": "Duplicate"})
         writer.writerow({"code": "Qal", "title": "Alluvium"})
+        writer.writerow({"code": "Qal", "title": "Duplicate"})
 
     rocks.join_polygons_and_metadata("polygons.geojson", "data.csv")
 
     warnings = [line for line in capsys.readouterr().out.splitlines()
-                if "No exact metadata match" in line]
-    assert len(warnings) == 2
+                if "Ambiguous metadata match" in line]
+    assert len(warnings) == 1
     assert "PTYPE 'OCW'" in warnings[0] and "['OCw', 'Ocw']" in warnings[0]
-    assert "PTYPE 'QAL'" in warnings[1] and "['Qal']" in warnings[1]
     result = json.loads((tmp_path / "units.geojson").read_text())
     assert result["name"] == "polygons"
     features = result["features"]
@@ -424,27 +424,31 @@ def test_join_polygons_and_metadata_distinguishes_case_and_keeps_first_match(
         ("Ocw", "Chipman Formation"),
         ("OCw", "Whitehall Formation"),
         (None, None),
-        (None, None),
+        ("Qal", "Alluvium"),
         (None, None)
     ]
 
 
 def test_join_polygons_and_metadata_matches_unit_link_independently_of_code(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    # OF 2005-1305 uses different capitalization in the shapefiles and CSVs for NV and WA.
+    links = ["VT_Ocw", "NVSoc;0", "WAPZu;0"]
     (tmp_path / "polygons.geojson").write_text(json.dumps({
         "type": "FeatureCollection",
         "name": "GeologicUnits",
         "features": [{
             "type": "Feature",
-            "properties": {"UNIT_LINK": "VT_Ocw"},
+            "properties": {"UNIT_LINK": link},
             "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [0, 1], [0, 0]]]}
-        }]
+        } for link in links]
     }))
     with open("units.csv", "w", encoding="utf-8") as metadata:
         writer = csv.DictWriter(metadata, fieldnames=rocks.METADATA_COLUMN_NAMES + ["UNIT_LINK"])
         writer.writeheader()
         writer.writerow({"UNIT_LINK": "VT_OCw", "code": "OCw"})
         writer.writerow({"UNIT_LINK": "VT_Ocw", "code": "Ocw"})
+        writer.writerow({"UNIT_LINK": "NVSOc;0", "code": "SOc"})
+        writer.writerow({"UNIT_LINK": "WAPzu;0", "code": "PZu"})
 
     rocks.join_polygons_and_metadata(
         "polygons.geojson", "units.csv", polygons_table_name="GeologicUnits",
@@ -453,7 +457,7 @@ def test_join_polygons_and_metadata_matches_unit_link_independently_of_code(tmp_
 
     result = json.loads((tmp_path / "units.geojson").read_text())
     assert result["name"] == "GeologicUnits"
-    assert [f["properties"]["code"] for f in result["features"]] == ["Ocw"]
+    assert [f["properties"]["code"] for f in result["features"]] == ["Ocw", "SOc", "PZu"]
 
 
 def make_map_package(tmp_path):

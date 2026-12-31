@@ -4,6 +4,7 @@ import csv
 import os
 import re
 from glob import glob
+from string import ascii_lowercase, ascii_uppercase
 import xml.etree.ElementTree as ET
 
 import fiona
@@ -464,28 +465,29 @@ def override_metadata_from_csv(infile_path, overrides_path):
     return outfile_path
 
 
-def _warn_about_case_only_matches(
+def _warn_about_ambiguous_codes(
     polygons_path, layer, polygons_join_col, metadata_path, metadata_join_col
 ):
-    """Flag codes the old join matched but that now lose their metadata.
-
-    Check the source fields before the join drops them. The pack builder
-    discards polygons without a metadata code.
-    """
+    """Flag polygons with multiple case-insensitive matches and no exact match."""
+    # SQLite's NOCASE collation only folds ASCII letters.
+    nocase = str.maketrans(ascii_uppercase, ascii_lowercase)
     spellings = {}
     with open(metadata_path, encoding="utf-8") as metadata:
         for row in csv.DictReader(metadata):
             if code := row[metadata_join_col]:
-                spellings.setdefault(code.casefold(), set()).add(code)
+                spellings.setdefault(code.translate(nocase), set()).add(code)
+    ambiguous = {key: values for key, values in spellings.items() if len(values) > 1}
+    if not ambiguous:
+        return
     with fiona.open(polygons_path, layer=layer, ignore_geometry=True) as polygons:
         # Field names, unlike their values, are case-insensitive in SQL.
         field = next(name for name in polygons.schema["properties"]
                      if name.lower() == polygons_join_col.lower())
         codes = {feature["properties"][field] for feature in polygons}
     for code in sorted(c for c in codes if isinstance(c, str)):
-        matches = spellings.get(code.casefold())
+        matches = ambiguous.get(code.translate(nocase))
         if matches and code not in matches:
-            log(f"  No exact metadata match for {polygons_join_col} {code!r} "
+            log(f"  Ambiguous metadata match for {polygons_join_col} {code!r} "
                 f"in {os.path.abspath(polygons_path)}. Check case against {sorted(matches)}.")
 
 
@@ -498,16 +500,16 @@ def join_polygons_and_metadata(
     metadata_join_col="code",
     output_format="GeoJSON"
 ):
-    """Join each polygon to the first metadata row with the exact same code."""
+    """Prefer an exact code match, ignoring case only for a unique spelling."""
     polygons_table_name = polygons_table_name or extless_basename(
         polygons_path)
     metadata_layer_name = extless_basename(metadata_path)
-    _warn_about_case_only_matches(
+    _warn_about_ambiguous_codes(
         polygons_path, polygons_table_name, polygons_join_col, metadata_path, metadata_join_col
     )
-    # OGR SQL compares strings without regard to case (e.g. OCw and Ocw in
-    # Vermont). Rank the CSV rows before joining so SQLite compares the codes
-    # itself and duplicate codes don't multiply polygons.
+    # Keep the first CSV row per exact code before counting spellings. This
+    # keeps OCw and Ocw distinct in Vermont while allowing case differences
+    # between the shapefiles and CSVs for Nevada and Washington.
     columns = ", ".join(f"m.{name}" for name in METADATA_COLUMN_NAMES)
     sql = f"""
       WITH ranked AS (
@@ -515,11 +517,17 @@ def join_polygons_and_metadata(
           PARTITION BY "{metadata_join_col}" ORDER BY rowid
         ) AS position
         FROM "{metadata_path}"."{metadata_layer_name}"
+      ), metadata AS (
+        SELECT *, COUNT(*) OVER (
+          PARTITION BY "{metadata_join_col}" COLLATE NOCASE
+        ) AS spelling_count
+        FROM ranked WHERE position = 1
       )
       SELECT p.geometry, {columns}
       FROM "{polygons_table_name}" AS p
-      LEFT JOIN ranked AS m
-        ON p."{polygons_join_col}" = m."{metadata_join_col}" AND m.position = 1
+      LEFT JOIN metadata AS m
+        ON p."{polygons_join_col}" = m."{metadata_join_col}" COLLATE NOCASE
+        AND (m.spelling_count = 1 OR p."{polygons_join_col}" = m."{metadata_join_col}")
     """
     call_cmd(["rm", "-f", output_path])
     call_cmd([
