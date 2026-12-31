@@ -48,3 +48,25 @@ export function nearestLineFeature<F extends Pick<MapGeoJSONFeature, 'geometry'>
   }
   return nearest;
 }
+
+// The point feature closest to a point on the screen, if any are within
+// maxDistance pixels of it
+export function nearestPointFeature<F extends Pick<MapGeoJSONFeature, 'geometry'>>(
+  features: F[],
+  point: ScreenPoint,
+  project: (position: GeoJSON.Position) => ScreenPoint,
+  maxDistance: number,
+): F | undefined {
+  let nearest: F | undefined;
+  let nearestDistance = maxDistance;
+  for (const feature of features) {
+    if (feature.geometry.type !== 'Point') continue;
+    const { x, y } = project(feature.geometry.coordinates);
+    const distance = Math.hypot(point.x - x, point.y - y);
+    if (distance <= nearestDistance) {
+      nearest = feature;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}

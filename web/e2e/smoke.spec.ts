@@ -22,6 +22,9 @@ const PALO_SECO_CREEK = { lat: 37.810733294812074, lng: -122.18337535858156 };
 const NEAR_PALO_SECO_CREEK = { lat: 37.81161588879832, lng: -122.18207200824331 };
 // A vertex of lower Sausal Creek, which Palo Seco Creek and several other creeks flow into
 const SAUSAL_CREEK = { lat: 37.78774223089044, lng: -122.22367286682129 };
+// Between a reverse fault and a strike and dip measurement in the fixture pack's structure tiles,
+// both within 12px at zoom 15
+const STRUCTURES = { lat: 37.80519, lng: -122.18037 };
 // The colors flowTrace.ts gives traces. Nothing else on the water map is magenta or green.
 const DOWNSTREAM_RGB = [230, 0, 230];
 const UPSTREAM_RGB = [0, 158, 58];
@@ -222,6 +225,33 @@ test('picks a waterway that is a few pixels from the crosshairs', async ({ page 
   // Waterways are only a couple of pixels wide, too thin to put the crosshairs right on
   await expect(page.locator('.MapBottomSheetHeader h3')).toHaveText('Palo Seco Creek');
   await expect(page.getByRole('button', { name: 'Trace downstream' })).toBeVisible();
+  expect(alerts).toEqual([]);
+});
+
+test('shows and hides faults and strike and dip', async ({ page }) => {
+  const alerts = collectAlerts(page);
+  const { lat, lng } = STRUCTURES;
+  // Symbols hide each other where they overlap, so this is zoomed in enough that they don't
+  await page.goto(`/#map=15/${lat}/${lng}`);
+  await downloadOaklandPack(page);
+  const header = page.locator('.MapBottomSheetHeader');
+  // Faults start out showing and strike and dip doesn't
+  await expect(header).toContainText('Reverse fault');
+
+  const button = page.getByRole('button', { name: 'Show or hide structures' });
+  await button.click();
+  await page.getByRole('menuitemcheckbox', { name: 'Strike and dip' }).click();
+  await expect(header).toContainText(/Dips \d+° [NESW]+/);
+  await page.getByRole('menuitemcheckbox', { name: 'Strike and dip' }).click();
+  await expect(header).toContainText('Reverse fault');
+  await page.getByRole('menuitemcheckbox', { name: 'Faults and folds' }).click();
+  await expect(header).not.toContainText(/fault|Dips/);
+  await page.keyboard.press('Escape');
+
+  // Only the rocks map has them
+  await page.getByRole('button', { name: 'open drawer' }).click();
+  await page.getByRole('button', { name: 'Water', exact: true }).click();
+  await expect(button).toBeHidden();
   expect(alerts).toEqual([]);
 });
 

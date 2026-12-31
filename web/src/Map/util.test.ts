@@ -15,9 +15,12 @@ vi.mock('pmtiles', () => ({
   PMTiles: vi.fn(),
 }));
 
-function mockTilesMaxZoom(maxZoom: number) {
+function mockTilesMaxZoom(maxZoom: number, tileLayers: string[] = []) {
   vi.mocked(pmtiles.PMTiles).mockImplementation(function () {
-    return { getHeader: () => Promise.resolve({ maxZoom }) } as unknown as pmtiles.PMTiles;
+    return {
+      getHeader: () => Promise.resolve({ maxZoom }),
+      getMetadata: () => Promise.resolve({ vector_layers: tileLayers.map(id => ({ id })) }),
+    } as unknown as pmtiles.PMTiles;
   });
 }
 
@@ -50,6 +53,24 @@ describe('loadMapFromPackData', () => {
   it('overzooms rocks past the maxzoom of the pack\'s tiles', async () => {
     mockTilesMaxZoom(10);
     expect((await loadRocks()).maxzoom).toBe(10);
+  });
+
+  it('adds structures if the pack has them', async () => {
+    mockTilesMaxZoom(12, ['faults']);
+    const style = await loadRocksStyle(14, {
+      rocks_pmtiles: new Blob(['tiles']),
+      rocks_citations_csv: new Blob(['source,citation\n']),
+      rocks_structures_pmtiles: new Blob(['tiles']),
+    });
+    expect((style.sources.structures as VectorSourceSpecification).maxzoom).toBe(12);
+    expect(style.layers.some(l => 'source' in l && l.source === 'structures')).toBe(true);
+  });
+
+  it('works for packs without structures', async () => {
+    mockTilesMaxZoom(12);
+    const style = await loadRocksStyle();
+    expect(style.sources.structures).toBeUndefined();
+    expect(style.layers.some(l => 'source' in l && l.source === 'structures')).toBe(false);
   });
 
   it('leaves the shared rock style alone', async () => {

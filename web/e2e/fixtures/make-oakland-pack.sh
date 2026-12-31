@@ -30,7 +30,7 @@ mkdir "$cut"
 # pmtiles extract centers each archive on this box, and the app centers the map on the ways
 # archive's center
 bbox=-122.1905,37.8145,-122.1895,37.8155
-for layer in context contours rocks water; do
+for layer in context contours rocks rocks-structures water; do
   pmtiles extract -q --bbox=$bbox --minzoom=11 --maxzoom=11 "$full/$layer.pmtiles" \
     "$cut/$layer.pmtiles"
 done
