@@ -1,0 +1,9 @@
+geopandas==1.2.1
+matplotlib==3.11.2
+numpy==2.6.0
+pandas==3.1.2
+pillow==13.0.0
+pyogrio==0.13.0
+pyproj==3.8.0
+scipy==1.18.1
+shapely==2.2.0
