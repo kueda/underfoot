@@ -19,7 +19,9 @@ import {
   useMapType,
   useSetCurrentPackId,
   useShowPacksModal,
+  useStructureVisibility,
   useLogging,
+  type StructureGroup,
 } from '../useAppStore';
 import MapBottomSheet from './MapBottomSheet/MapBottomSheet';
 import CurrentLocationButton from './CurrentLocationButton';
@@ -33,7 +35,16 @@ import {
   TraceDirection,
   flowLabels,
 } from './flowTrace';
-import { nearestLineFeature } from './nearestLineFeature';
+import { nearestLineFeature, nearestPointFeature } from './nearestLineFeature';
+import type { Structure } from './structures/describe';
+import {
+  CONTACTS_LAYER_ID,
+  DIPS_LAYER_ID,
+  FAULTS_LAYER_ID,
+  FOLDS_LAYER_ID,
+  layerVisibility,
+} from './structures/styles';
+import StructuresButton from './structures/StructuresButton';
 import { Citations, UnderfootFeatures } from './types';
 import { NO_STYLE, PATTERNS, SEA_LAYER_ID, TRACE_FADING_PAINT } from './mapStyles';
 import { loadPattern, PATTERN_PIXEL_RATIO } from './pattern';
@@ -95,6 +106,9 @@ interface PendingHashLocation {
 // under them. The Android app used the same radius.
 const CROSSHAIRS_WATERWAY_RADIUS = 10;
 
+// The same for faults, folds, and strike and dip symbols
+const CROSSHAIRS_STRUCTURE_RADIUS = 12;
+
 // MapLibre 6 can't find its worker script from inside a bundle, so point it at
 // the worker chunk Vite builds from the ?worker&url import above.
 setWorkerUrl(maplibreWorkerUrl);
@@ -154,6 +168,10 @@ export default function UnderfootMap() {
   // pack the map is showing
   const releaseShownPackFiles = useRef(() => {});
   const [mapFeature, setMapFeature] = useState<MapGeoJSONFeature>();
+  const [structures, setStructures] = useState<Structure[]>([]);
+  // The kinds of geologic structures in the loaded pack
+  const [structureGroups, setStructureGroups] = useState<StructureGroup[]>([]);
+  const structureVisibility = useStructureVisibility();
   const [underfootFeature, setUnderfootFeature] = useState<UnderfootFeature>();
   const [underfootFeatures, setUnderfootFeatures] = useState<UnderfootFeatures>({});
   const [citations, setCitations] = useState<Citations>({});
@@ -182,12 +200,42 @@ export default function UnderfootMap() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Update the geologic structures under or near the crosshairs, at most one of
+  // each kind. Their layers aren't there on the water map or in packs without
+  // them, and hidden ones aren't rendered, so this doesn't find those.
+  const refreshStructures = useCallback((mapInstance: Map) => {
+    const center = mapInstance.project(mapInstance.getCenter());
+    const radius = CROSSHAIRS_STRUCTURE_RADIUS;
+    const nearest = [
+      { layerId: DIPS_LAYER_ID, nearestFeature: nearestPointFeature },
+      { layerId: FAULTS_LAYER_ID, nearestFeature: nearestLineFeature },
+      { layerId: FOLDS_LAYER_ID, nearestFeature: nearestLineFeature },
+    ].flatMap(({ layerId, nearestFeature }) => {
+      if (!mapInstance.getLayer(layerId)) return [];
+      const feature = nearestFeature(
+        mapInstance.queryRenderedFeatures(
+          [[center.x - radius, center.y - radius], [center.x + radius, center.y + radius]],
+          { layers: [layerId] },
+        ),
+        center,
+        ([lng, lat]) => mapInstance.project([lng, lat]),
+        radius,
+      );
+      return feature
+        ? [{ layer: String(feature.sourceLayer), properties: feature.properties }]
+        : [];
+    });
+    // Don't rerender on every move when there's nothing to show
+    setStructures(current => (current.length === 0 && nearest.length === 0 ? current : nearest));
+  }, []);
+
   // Update the "what's under the crosshairs" feature for the map's current
   // center. Called while panning and again once the map settles, since a shared
   // URL can position the map without any user move to trigger the lookup.
   const refreshCenterFeature = useCallback((type: string | null) => {
     const mapInstance = map.current;
     if (!mapInstance) return;
+    refreshStructures(mapInstance);
     const center = mapInstance.project(mapInstance.getCenter());
     // Waterways are too thin to put the crosshairs right on, so pick the
     // nearest one within a few pixels. The layer isn't there while the style
@@ -220,7 +268,19 @@ export default function UnderfootMap() {
       : features.find(f => f.sourceLayer === 'waterbodies')
         || features.find(f => f.sourceLayer === 'watersheds');
     setMapFeature(feature);
-  }, []);
+  }, [refreshStructures]);
+
+  // The style starts with the right ones showing, so this is for changes after
+  // it loads
+  useEffect(() => {
+    const mapInstance = map.current;
+    if (!mapInstance || !loadedPackId || structureGroups.length === 0) return;
+    const hasContacts = Boolean(mapInstance.getLayer(CONTACTS_LAYER_ID));
+    const visibilities = layerVisibility(structureVisibility, hasContacts);
+    for (const [id, visibility] of Object.entries(visibilities)) {
+      if (mapInstance.getLayer(id)) mapInstance.setLayoutProperty(id, 'visibility', visibility);
+    }
+  }, [loadedPackId, structureGroups, structureVisibility]);
 
   useEffect(() => {
     if (!mapContainer.current) return;
@@ -498,7 +558,7 @@ export default function UnderfootMap() {
       }
 
       log(`Calling loadMapFromPackData for ${mapType}`);
-      await loadMapFromPackData(
+      const loadedStructureGroups = await loadMapFromPackData(
         packData,
         protocol,
         map.current,
@@ -507,6 +567,7 @@ export default function UnderfootMap() {
         setCitations,
         contoursHeader.maxZoom,
       );
+      setStructureGroups(loadedStructureGroups);
 
       // Track style loading completion
       void map.current.once('styledata', () => {
@@ -606,7 +667,14 @@ export default function UnderfootMap() {
               onClick={() => toggleTrace(direction)}
             />
           ))}
-          <MapBottomSheet feature={underfootFeature} mapType={mapType} map={map.current} />
+          <StructuresButton groups={structureGroups} />
+          <MapBottomSheet
+            feature={underfootFeature}
+            structures={structures}
+            citations={citations}
+            mapType={mapType}
+            map={map.current}
+          />
         </>
       ) }
       { !loadedPackId && !packLoading && (

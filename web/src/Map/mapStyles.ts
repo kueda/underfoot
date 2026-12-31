@@ -14,6 +14,7 @@ import {
   TraceDirection,
 } from './flowTrace';
 import type { PatternShape } from './pattern';
+import { STRUCTURE_SYMBOLS, UNIT_LINES_LAYER_ID } from './structures/styles';
 
 const COLORS = {
   artificialWater: '#FF7F00',
@@ -712,7 +713,7 @@ const ROCK_STYLE: StyleSpecification = {
       },
     },
     {
-      'id': 'units-lines',
+      'id': UNIT_LINES_LAYER_ID,
       'source': 'rocks',
       'minzoom': 12,
       'source-layer': 'rock_units',
@@ -814,6 +815,7 @@ const PATTERNS: Record<string, { shape: PatternShape; color: string }> = {
     shape: 'marsh-tufts',
     color: fadedOverLand(COLORS.water, MARSH_TUFT_OPACITY * FADED_OPACITY),
   },
+  ...STRUCTURE_SYMBOLS,
 };
 
 const WATERWAYS_COLOR_EXP = byWaterwayNaturalness(COLORS.water, COLORS.artificialWater);

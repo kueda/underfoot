@@ -7,21 +7,27 @@ import type { Map } from 'maplibre-gl';
 
 import GlossaryProvider from '../../glossary/GlossaryProvider';
 import type { RockUnit, UnderfootFeature, WaterFeature } from '../../packs/types';
+import type { Structure } from '../structures/describe';
+import type { Citations } from '../types';
 import RocksHeader from './RocksHeader';
 import RocksBody from './RocksBody';
 import WaterHeader from './WaterHeader';
 import WaterBody from './WaterBody';
 import OsmEditLink from './OsmEditLink';
+import StructuresBody from './StructuresBody';
 
 interface Props {
   feature?: UnderfootFeature | RockUnit | WaterFeature;
+  // Geologic structures near the crosshairs
+  structures?: Structure[];
+  citations?: Citations;
   mapType: 'rocks' | 'water';
   map?: Map;
 }
 
 const CLOSED_HEIGHT = '90px';
 
-function MapBottomSheet({ feature, mapType, map }: Props) {
+function MapBottomSheet({ feature, structures = [], citations = {}, mapType, map }: Props) {
   const [snap, setSnap] = useState<number | string | null | undefined>(CLOSED_HEIGHT);
   const bodyRef = useRef<HTMLDivElement>(null);
   const descRef = useRef<HTMLParagraphElement>(null);
@@ -66,7 +72,7 @@ function MapBottomSheet({ feature, mapType, map }: Props) {
               >
                 <div className="MapBottomSheetHeaderContent">
                   { isRockUnit
-                    ? <RocksHeader feature={feature as RockUnit} />
+                    ? <RocksHeader feature={feature as RockUnit} structure={structures[0]} />
                     : <WaterHeader feature={feature as WaterFeature} />}
                 </div>
                 <div className="MapBottomSheetHeaderActions">
@@ -81,6 +87,11 @@ function MapBottomSheet({ feature, mapType, map }: Props) {
                 </div>
               </div>
               <div className="MapBottomSheetBody" ref={bodyRef}>
+                <StructuresBody
+                  structures={structures}
+                  citations={citations}
+                  unitSource={feature?.source}
+                />
                 { isRockUnit
                   ? <RocksBody feature={feature as RockUnit} descRef={descRef} />
                   : <WaterBody feature={feature as WaterFeature} />}

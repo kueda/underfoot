@@ -68,6 +68,8 @@ export type UnzippedPackData = {
   context_pmtiles?: Blob;
   contours_pmtiles?: Blob;
   rocks_citations_csv?: Blob;
+  // Only in packs whose sources have faults, folds, or strike and dip
+  rocks_structures_pmtiles?: Blob;
   rocks_units_csv?: Blob;
   rocks_pmtiles?: Blob;
   water_citations_csv?: Blob;

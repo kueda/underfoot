@@ -121,6 +121,22 @@ body {
 .MapBottomSheetHeaderPreview > * {
   width: 50%;
 }
+/* Fits a third item by giving each only the room it needs */
+.MapBottomSheetHeaderPreview.with-structure {
+  gap: 15px;
+  justify-content: space-between;
+}
+.MapBottomSheetHeaderPreview.with-structure > * {
+  width: auto;
+  white-space: nowrap;
+}
+.MapBottomSheetHeaderPreview.with-structure > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.MapBottomSheet.open .MapBottomSheetHeaderPreview.with-structure > * {
+  white-space: wrap;
+}
 .MapBottomSheetHeaderPreview label {
   display: inline-block;
   margin-inline-end: 5px;

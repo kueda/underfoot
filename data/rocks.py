@@ -20,6 +20,12 @@ from sources import util
 from sources.util import rocks
 from sources.util.citations import load_citation_for_source, CITATIONS_TABLE_NAME
 from database import DBNAME, SRID, make_database
+from structures import (
+    create_tables,
+    load_contacts,
+    load_source_structures,
+    make_structures_pmtiles,
+)
 
 NUM_PROCESSES = 4
 
@@ -335,6 +341,8 @@ def load_units(sources, clean=False, procs=NUM_PROCESSES):
       )
     """)
 
+    create_tables()
+
     # Since I'm almost certainly going to forget how this works, pool.map
     # (process_source, sources) would run process_source() on each item in
     # sources, so if sources is ['foo', 'bar'], it would run process_source
@@ -365,6 +373,12 @@ def load_units(sources, clean=False, procs=NUM_PROCESSES):
               SELECT {col_names}, '{source_identifier}', s.geom
               FROM {work_source_table_name} s
             """)
+        # Clip these by the same mask as the units, so they come from the same
+        # source as the units they're in
+        load_source_structures(
+            source_identifier,
+            util.make_work_dir(os.path.join("sources", f"{source_identifier}.py")),
+            mask_table_name=None if idx == 0 else MASK_TABLE_NAME)
         # The mask only clips the sources after this one, and unioning a large
         # source can run the database out of memory
         if idx == len(sources) - 1:
@@ -379,6 +393,7 @@ def load_units(sources, clean=False, procs=NUM_PROCESSES):
         else:
             util.update_masks_table(
                 MASK_TABLE_NAME, work_source_table_name, buff=MASK_BUFFER)
+    load_contacts(FINAL_TABLE_NAME)
     util.log(f"Database {DBNAME} created with table {FINAL_TABLE_NAME}")
 
 
@@ -476,6 +491,12 @@ def make_rocks(
         bbox=bbox,
         geojson_path=geojson_path,
         maxzoom=maxzoom)
+    # Named like the CSVs that go with the rocks PMTiles because build-pack.yml
+    # treats all files that start with "rocks-" as part of the rocks layer
+    make_structures_pmtiles(
+        f"{os.path.splitext(pmtiles_path)[0]}-structures.pmtiles",
+        bbox=bbox,
+        geojson_path=geojson_path)
     return pmtiles_path
 
 

@@ -1,0 +1,11 @@
+<!--
+  Arrows pointing toward the axis of a syncline, the way its layers dip. The axis
+  runs left to right through the middle of the image.
+  pattern.ts swaps currentColor for the map's colors.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2V9 M9 6L12 9L15 6 M12 22V15 M9 18L12 15L15 18" stroke="white" stroke-width="4" />
+    <path d="M12 2V9 M9 6L12 9L15 6 M12 22V15 M9 18L12 15L15 18" stroke="currentColor" stroke-width="1.5" />
+  </g>
+</svg>

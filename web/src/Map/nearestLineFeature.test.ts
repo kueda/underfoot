@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nearestLineFeature } from './nearestLineFeature';
+import { nearestLineFeature, nearestPointFeature } from './nearestLineFeature';
 
 // Treats coordinates as screen pixels, so distances are easy to reason about
 const project = ([x, y]: number[]) => ({ x, y });
@@ -54,5 +54,25 @@ describe('nearestLineFeature', () => {
       },
     };
     expect(nearestLineFeature([polygon], point, project, 10)).toBeUndefined();
+  });
+});
+
+describe('nearestPointFeature', () => {
+  function pointFeature(name: string, ...coordinates: number[]) {
+    return { name, geometry: { type: 'Point' as const, coordinates } };
+  }
+
+  it('picks the closest point', () => {
+    const points = [pointFeature('far', 5, 5), pointFeature('near', 3, 0)];
+    expect(nearestPointFeature(points, point, project, 10)?.name).toBe('near');
+  });
+
+  it('ignores points beyond the maximum distance', () => {
+    // In the corner of a 10px box, but more than 10px away
+    expect(nearestPointFeature([pointFeature('corner', 9, 9)], point, project, 10)).toBeUndefined();
+  });
+
+  it('ignores lines', () => {
+    expect(nearestPointFeature([line('line', [0, 0], [1, 1])], point, project, 10)).toBeUndefined();
   });
 });

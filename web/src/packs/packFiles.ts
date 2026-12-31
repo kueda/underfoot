@@ -12,6 +12,7 @@ export const FILE_KEYS_BY_NAME: Record<string, keyof UnzippedPackData> = {
   'contours.pmtiles': 'contours_pmtiles',
   'rocks-citations.csv': 'rocks_citations_csv',
   'rocks-rock_units_attrs.csv': 'rocks_units_csv',
+  'rocks-structures.pmtiles': 'rocks_structures_pmtiles',
   'rocks.pmtiles': 'rocks_pmtiles',
   'water-citations.csv': 'water_citations_csv',
   'water.pmtiles': 'water_pmtiles',
