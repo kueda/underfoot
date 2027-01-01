@@ -19,12 +19,6 @@ NATURAL_WAYS_TABLE_NAME = "underfoot_natural_ways"
 NATURAL_NODES_TABLE_NAME = "underfoot_natural_nodes"
 PLACE_NODES_TABLE_NAME = "underfoot_place_nodes"
 
-# Give up on a download and try again if it's slower than this many bytes per second for this
-# long. There's no limit on the whole download, because retries start over, and extracts of over
-# a gigabyte can take most of an hour when Geofabrik is busy.
-STALLED_DOWNLOAD_SPEED = 10_000
-STALLED_DOWNLOAD_SECONDS = 60
-
 
 def create_database():
     """Create the OSM database"""
@@ -69,6 +63,13 @@ def fetch_merged_data(urls, clean=False):
     if clean or not os.path.isfile(filename):
         merge_pbfs(paths, filename)
     return filename
+
+
+# Give up on a download and try again if it's slower than this many bytes per second for this
+# long. There's no limit on the whole download, because retries start over, and extracts of over
+# a gigabyte can take most of an hour when Geofabrik is busy.
+STALLED_DOWNLOAD_SPEED = 10_000
+STALLED_DOWNLOAD_SECONDS = 60
 
 
 def fetch_data(url, clean=False):
