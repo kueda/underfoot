@@ -71,13 +71,16 @@ const NO_STYLE: StyleSpecification = {
   layers: [],
 };
 
+// Ways for walking, which are dashed
+const TRAILS = ['footway', 'path', 'steps', 'track'];
+
 const waysLayers: LayerSpecification[] = [
   {
     'id': 'ways',
     'source': 'ways',
     'source-layer': 'underfoot_ways',
     'type': 'line',
-    'filter': ['match', ['get', 'highway'], ['motorway', 'primary', 'trunk', 'secondary', 'tertiary', 'path', 'track'], false, true],
+    'filter': ['match', ['get', 'highway'], ['motorway', 'primary', 'trunk', 'secondary', 'tertiary', ...TRAILS], false, true],
     'paint': {
       'line-color': COLORS.road,
       'line-width': 1.6,
@@ -110,7 +113,7 @@ const waysLayers: LayerSpecification[] = [
     'source': 'ways',
     'source-layer': 'underfoot_ways',
     'type': 'line',
-    'filter': ['match', ['get', 'highway'], ['path', 'track'], true, false],
+    'filter': ['match', ['get', 'highway'], TRAILS, true, false],
     'paint': {
       'line-color': COLORS.road,
       'line-width': 1.6,

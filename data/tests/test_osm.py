@@ -104,6 +104,63 @@ def test_load_natural_nodes_data_includes_volcanoes_as_peaks(monkeypatch):
     assert "WHEN tags -> 'natural' = 'volcano' THEN 'peak'" in create_table_sql
 
 
+def load_ways_queries(monkeypatch):
+    """The SQL that load_ways_data runs"""
+    monkeypatch.setattr(osm, "is_osm_loaded", lambda: True)
+    monkeypatch.setattr(osm, "trailhead_service_road_ids", lambda: [])
+    queries = []
+    monkeypatch.setattr(
+        osm.util, "run_sql", lambda sql, **kwargs: queries.append(" ".join(sql.split()))
+    )
+    osm.load_ways_data("norcal-latest.osm.pbf")
+    return queries
+
+
+def test_load_ways_data_includes_steps_and_footways_that_are_likely_trails(monkeypatch):
+    # Most footways are paths in town, with no name or surface (issue #158)
+    create_table_sql = next(
+        sql for sql in load_ways_queries(monkeypatch) if "CREATE TABLE" in sql)
+    assert "tags -> 'highway' NOT IN ('footway', 'service', 'steps')" in create_table_sql
+    assert "tags -> 'highway' = 'steps'" in create_table_sql
+    assert "tags ? 'name' OR tags -> 'surface' IN ('compacted', 'dirt'" in create_table_sql
+    # Only for footways, since these can be part of a path too
+    assert "COALESCE(tags -> 'footway', '') NOT IN ( 'access_aisle', 'crossing'" in (
+        create_table_sql)
+
+
+def test_load_ways_data_leaves_out_steps_that_do_not_meet_trails(monkeypatch):
+    # Steps between paths in town that aren't included look like specks. This
+    # has to come before choosing service roads, which might lead to them.
+    queries = load_ways_queries(monkeypatch)
+    delete_index = next(i for i, sql in enumerate(queries) if "DELETE FROM" in sql)
+    insert_index = next(i for i, sql in enumerate(queries) if "INSERT INTO" in sql)
+    assert delete_index < insert_index
+    assert "highway = 'steps' AND name IS NULL" in queries[delete_index]
+
+
+def test_load_ways_data_only_includes_service_roads_that_lead_to_trails(monkeypatch):
+    monkeypatch.setattr(osm, "is_osm_loaded", lambda: True)
+    calls = []
+
+    def run_sql(sql, interpolations=None, **_kwargs):
+        calls.append((" ".join(sql.split()), interpolations))
+        if "ST_DumpPoints" in sql:
+            # An aisle from a trail to a road, and one that only leads to a road.
+            # Way 12 got split at the edge of the pack, so it has two lines.
+            return [
+                (12, 1, 1, 0, True, False), (12, 1, 2, 30, False, True),
+                (12, 2, 3, 0, False, False), (12, 2, 2, 30, False, True),
+                (34, 3, 2, 0, False, True), (34, 3, 4, 30, False, False),
+            ]
+        return None
+
+    monkeypatch.setattr(osm.util, "run_sql", run_sql)
+    osm.load_ways_data("norcal-latest.osm.pbf")
+    insert_sql, interpolations = next(call for call in calls if "INSERT INTO" in call[0])
+    assert "tags -> 'highway' = 'service'" in insert_sql
+    assert interpolations == ([12],)
+
+
 def write_pbf(path, node_versions):
     """Write a PBF of nodes given their versions by ID"""
     with osmium.SimpleWriter(str(path), overwrite=True) as writer:

@@ -14,20 +14,20 @@ tables:
     filters:
       require:
         highway: [__any__]
+      # osm.py only keeps some of the footways, service roads, and steps
       reject:
         highway:
           - corridor
-          - footway
           - pedestrian
           - proposed
-          - service
-          - steps
-        service: [__any__]
         footway: [sidewalk]
         golf: [__any__]
         golf-cart: [__any__]
+    # Tags that aren't here don't get loaded, and can't be filtered
     mapping:
-      footway: [sidewalk]
+      access: [__any__]
+      foot: [__any__]
+      footway: [__any__]
       golf-cart: [__any__]
       golf: [__any__]
       highway: [__any__]
@@ -35,6 +35,7 @@ tables:
       natural: [__any__]
       ref: [__any__]
       service: [__any__]
+      surface: [__any__]
       tiger: [__any__]
   natural_ways:
     type: linestring
