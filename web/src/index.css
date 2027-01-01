@@ -167,7 +167,9 @@ body {
 
 .ProfileChartLegend {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
   margin-top: 5px;
   font-size: small;
 }
@@ -240,14 +242,31 @@ body {
   font-weight: bold;
 }
 
+.FollowTrailsSwitch label {
+  margin: 0;
+}
+
 /* Bigger than it looks, so it's easy to drag */
-.ProfileLineEnd {
+.ProfileLineEnd,
+.ProfileLinePoint {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
   cursor: grab;
+}
+.ProfileLinePoint {
+  width: 36px;
+  height: 36px;
+}
+.ProfileLinePoint > div {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #222;
+  border-radius: 50%;
+  background-color: white;
 }
 .ProfileLineEnd > div {
   box-sizing: border-box;

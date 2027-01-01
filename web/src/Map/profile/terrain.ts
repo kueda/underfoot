@@ -61,14 +61,19 @@ export async function readElevations(
 ): Promise<((distance: number) => number) | undefined> {
   const length = lineLength(line);
   const extra = EXTRA_LENGTH / length;
-  const longLine: ProfileLine = [pointAlong(line, -extra), pointAlong(line, 1 + extra)];
-  const longLength = length + 2 * EXTRA_LENGTH;
+  const longLine = [
+    pointAlong(line, -extra),
+    ...line.slice(1, -1),
+    pointAlong(line, 1 + extra),
+  ];
   const tiles = await readAlong(contours, 'contours', longLine);
-  const found = tiles.flatMap(({ start, end, features }) => features.flatMap(feature => (
-    crossings(feature, longLine)
+  const found = tiles.flatMap(({
+    segment, distanceAt, start, end, features,
+  }) => features.flatMap(feature => (
+    crossings(feature, segment)
       .filter(fraction => fraction >= start && fraction < end)
       .map(fraction => ({
-        distance: fraction * longLength - EXTRA_LENGTH,
+        distance: distanceAt(fraction) - EXTRA_LENGTH,
         elevation: Number(feature.properties.elevation),
       }))
   ))).sort((a, b) => a.distance - b.distance);

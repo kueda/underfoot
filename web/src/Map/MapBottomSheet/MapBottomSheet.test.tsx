@@ -46,6 +46,7 @@ describe('MapBottomSheet', () => {
       return this.classList.contains('MapBottomSheetBody') ? 700 : 100;
     });
     const onClose = vi.fn();
+    const onFollowTrailsChange = vi.fn();
     const profileView = {
       profile: {
         length: 2000,
@@ -56,6 +57,10 @@ describe('MapBottomSheet', () => {
       units: { 2: { ...UNIT, id: 2, code: 'Ks', title: 'Some Shale', lithology: 'shale' } },
       position: 0.5,
       onPositionChange: () => {},
+      pointCount: 2,
+      followTrails: true,
+      trailFound: false,
+      onFollowTrailsChange,
       onClose,
     };
     const { rerender } = render(
@@ -67,6 +72,10 @@ describe('MapBottomSheet', () => {
     expect(screen.getByText('1 of 2 km')).toBeTruthy();
     expect(screen.getByText('Thrust fault')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Some Shale$/ })).toBeTruthy();
+
+    expect(screen.getByText('None connect A and B')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Follow trails'));
+    expect(onFollowTrailsChange).toHaveBeenCalledWith(false);
 
     // The chart, units, and description might not all fit
     const sheet = document.querySelector('.MapBottomSheet');

@@ -1,8 +1,16 @@
 import { VectorTile } from '@mapbox/vector-tile';
+import { memoize } from 'lodash';
 import { PbfReader } from 'pbf';
 import type { PMTiles } from 'pmtiles';
 
-import { type ProfileLine, type WorldPoint, toWorld } from './line';
+import {
+  type ProfileLine,
+  type Segment,
+  type WorldPoint,
+  lineLength,
+  segmentsOf,
+  toWorld,
+} from './line';
 
 // The parts of a PMTiles file this uses
 export interface TileSource {
@@ -15,19 +23,24 @@ export interface TileFeature {
   // The feature's lines, or the rings of its polygons, in the direction they
   // were drawn
   lines: WorldPoint[][];
+  min: WorldPoint;
+  max: WorldPoint;
 }
 
-// The part of a line that's in a tile, as fractions of the way along the line,
-// and what's in the tile
+// The part of a segment of a line that's in a tile, as fractions of the way
+// along the segment, and what's in the tile
 export interface TileAlongLine {
+  segment: Segment;
+  // Meters from the start of the line to a fraction of the way along the segment
+  distanceAt: (fraction: number) => number;
   start: number;
   end: number;
   features: TileFeature[];
 }
 
-// The tiles a line goes through, in order
-function tilesAlong(line: ProfileLine, zoom: number) {
-  const [a, b] = line.map(point => {
+// The tiles a segment goes through, in order
+function tilesAlong(segment: Segment, zoom: number) {
+  const [a, b] = segment.map(point => {
     const { x, y } = toWorld(point);
     return { x: x * 2 ** zoom, y: y * 2 ** zoom };
   });
@@ -52,6 +65,40 @@ function tilesAlong(line: ProfileLine, zoom: number) {
   });
 }
 
+function featuresOf(data: ArrayBuffer, layerName: string, z: number, x: number, y: number) {
+  const layer = new VectorTile(new PbfReader(data)).layers[layerName];
+  const features: TileFeature[] = [];
+  for (let i = 0; layer && i < layer.length; i += 1) {
+    const feature = layer.feature(i);
+    const min = { x: Infinity, y: Infinity };
+    const max = { x: -Infinity, y: -Infinity };
+    const lines = feature.loadGeometry().map(points => points.map(point => {
+      const worldPoint = {
+        x: (x + point.x / layer.extent) / 2 ** z,
+        y: (y + point.y / layer.extent) / 2 ** z,
+      };
+      min.x = Math.min(min.x, worldPoint.x);
+      min.y = Math.min(min.y, worldPoint.y);
+      max.x = Math.max(max.x, worldPoint.x);
+      max.y = Math.max(max.y, worldPoint.y);
+      return worldPoint;
+    }));
+    features.push({ properties: feature.properties, lines, min, max });
+  }
+  return features;
+}
+
+export async function readTile(
+  source: TileSource,
+  layerName: string,
+  z: number,
+  x: number,
+  y: number,
+): Promise<TileFeature[]> {
+  const tile = await source.getZxy(z, x, y);
+  return tile ? featuresOf(tile.data, layerName, z, x, y) : [];
+}
+
 // Reads a layer from the most detailed tiles a line goes through. These come
 // from the file instead of the map since they might not be on the screen.
 export async function readAlong(
@@ -60,29 +107,35 @@ export async function readAlong(
   line: ProfileLine,
 ): Promise<TileAlongLine[]> {
   const { maxZoom } = await source.getHeader();
-  return Promise.all(tilesAlong(line, maxZoom).map(async ({ start, end, x, y }) => {
-    const tile = await source.getZxy(maxZoom, x, y);
-    const layer = tile && new VectorTile(new PbfReader(tile.data)).layers[layerName];
-    const features: TileFeature[] = [];
-    for (let i = 0; layer && i < layer.length; i += 1) {
-      const feature = layer.feature(i);
-      features.push({
-        properties: feature.properties,
-        lines: feature.loadGeometry().map(points => points.map(point => ({
-          x: (x + point.x / layer.extent) / 2 ** maxZoom,
-          y: (y + point.y / layer.extent) / 2 ** maxZoom,
-        }))),
-      });
-    }
-    return { start, end, features };
+  // Lines with a lot of bends have a lot of segments in the same tile
+  const readTileOnce = memoize(
+    (x: number, y: number) => readTile(source, layerName, maxZoom, x, y),
+    (x, y) => `${x}/${y}`,
+  );
+  let distance = 0;
+  return Promise.all(segmentsOf(line).flatMap(segment => {
+    const segmentStart = distance;
+    const length = lineLength(segment);
+    distance += length;
+    return tilesAlong(segment, maxZoom).map(async ({ start, end, x, y }) => ({
+      segment,
+      distanceAt: (fraction: number) => segmentStart + fraction * length,
+      start,
+      end,
+      features: await readTileOnce(x, y),
+    }));
   }));
 }
 
-// Where features cross a line, as fractions of the way along it, including
-// past its ends. Something in more than one tile crosses in each of them, so
+// Where a feature crosses a segment, as fractions of the way along it, including
+// past its ends, unless the feature isn't anywhere near it. Something in more than one tile crosses in each of them, so
 // only the crossings from a tile's start to its end belong to that tile.
-export function crossings({ lines }: TileFeature, line: ProfileLine): number[] {
-  const [a, b] = line.map(toWorld);
+export function crossings({ lines, min, max }: TileFeature, segment: Segment): number[] {
+  const [a, b] = segment.map(toWorld);
+  if (
+    Math.max(a.x, b.x) < min.x || Math.min(a.x, b.x) > max.x
+    || Math.max(a.y, b.y) < min.y || Math.min(a.y, b.y) > max.y
+  ) return [];
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const lengthSquared = dx * dx + dy * dy;
@@ -91,7 +144,7 @@ export function crossings({ lines }: TileFeature, line: ProfileLine): number[] {
     for (let i = 1; i < points.length; i += 1) {
       const p = points[i - 1];
       const q = points[i];
-      // Which side of the line each is on, and how far
+      // Which side of the segment each is on, and how far
       const pSide = dx * (p.y - a.y) - dy * (p.x - a.x);
       const qSide = dx * (q.y - a.y) - dy * (q.x - a.x);
       if ((pSide < 0) === (qSide < 0)) continue;

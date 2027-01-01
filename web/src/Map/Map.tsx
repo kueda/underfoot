@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { addProtocol, AttributionControl, Map, type MapGeoJSONFeature, ScaleControl, setWorkerUrl } from 'maplibre-gl';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  addProtocol,
+  AttributionControl,
+  Map,
+  type MapGeoJSONFeature,
+  type MapMouseEvent,
+  ScaleControl,
+  setWorkerUrl,
+} from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import * as pmtiles from 'pmtiles';
@@ -37,11 +45,18 @@ import {
   flowLabels,
 } from './flowTrace';
 import { nearestLineFeature, nearestPointFeature } from './nearestLineFeature';
-import { DEFAULT_LENGTH, type ProfileLine, lineAround, lineLength } from './profile/line';
+import {
+  DEFAULT_LENGTH,
+  type LngLat,
+  lineAround,
+  lineLength,
+  straightRoute,
+} from './profile/line';
 import ProfileButton from './profile/ProfileButton';
 import type { ProfileSources } from './profile/profile';
 import { useLineOnMap } from './profile/useLineOnMap';
 import { useProfile } from './profile/useProfile';
+import { useTrail } from './profile/useTrail';
 import type { Structure } from './structures/describe';
 import {
   CONTACTS_LAYER_ID,
@@ -190,10 +205,22 @@ export default function UnderfootMap() {
   const [citations, setCitations] = useState<Citations>({});
   // Flow labels of the waterway each trace starts from, if it's showing
   const [traces, setTraces] = useState<Traces>(NO_TRACES);
-  const [profileLine, setProfileLine] = useState<ProfileLine | null>(null);
+  // Where the points the profile goes through were put
+  const [profilePoints, setProfilePoints] = useState<LngLat[] | null>(null);
+  const [followTrails, setFollowTrails] = useState(false);
+  const trail = useTrail(followTrails ? profilePoints : null, () => {
+    const ways = protocol.get('ways');
+    if (!ways) throw new Error('No pack loaded');
+    return ways;
+  });
+  // Straight if it can't follow trails
+  const profileRoute = useMemo(
+    () => profilePoints && (trail ?? straightRoute(profilePoints)),
+    [profilePoints, trail],
+  );
   // The spot that's marked along the profile, from 0 to 1
   const [profilePosition, setProfilePosition] = useState(0.5);
-  const profile = useProfile(profileLine, (): ProfileSources => {
+  const profile = useProfile(profileRoute?.line ?? null, (): ProfileSources => {
     const contours = protocol.get('contours');
     const rocks = protocol.get('rocks');
     if (!contours || !rocks) throw new Error('No pack loaded');
@@ -204,7 +231,14 @@ export default function UnderfootMap() {
       structures: structureGroups.includes('faults') ? protocol.get('structures') : undefined,
     };
   });
-  useLineOnMap(map.current, profileLine, profilePosition, setProfileLine);
+  const tapLine = useRef<(tap: MapMouseEvent) => boolean>(() => false);
+  tapLine.current = useLineOnMap(
+    map.current,
+    profileRoute,
+    profilePoints,
+    profilePosition,
+    setProfilePoints,
+  );
   const { add: log } = useLogging();
   // A location from the URL hash (shared link) that should override the default
   // "recenter on the pack" behavior when the linked pack loads. A null packId
@@ -406,7 +440,7 @@ export default function UnderfootMap() {
         console.error('[Map] Error event:', e);
       });
       map.current.on('click', clickEvent => {
-        map.current?.panTo(clickEvent.lngLat);
+        if (!tapLine.current(clickEvent)) map.current?.panTo(clickEvent.lngLat);
       });
       const scale = new ScaleControl({
         maxWidth: 80,
@@ -491,7 +525,7 @@ export default function UnderfootMap() {
       // A new style resets the trace layers' filters and the faded colors, and
       // a trace from another pack's labels wouldn't mean anything anyway
       setTraces(NO_TRACES);
-      setProfileLine(null);
+      setProfilePoints(null);
       // If there's no pack, ensure style gets reset so map is blank
       if (!currentPackId) {
         releaseShownPackFiles.current();
@@ -683,15 +717,15 @@ export default function UnderfootMap() {
   function toggleProfile() {
     const mapInstance = map.current;
     if (!mapInstance) return;
-    if (profileLine) {
-      setProfileLine(null);
+    if (profilePoints) {
+      setProfilePoints(null);
       return;
     }
     const { lng, lat } = mapInstance.getCenter();
     const bounds = mapInstance.getBounds();
     const mapWidth = lineLength([[bounds.getWest(), lat], [bounds.getEast(), lat]]);
     const line = lineAround([lng, lat], Math.min(DEFAULT_LENGTH, mapWidth * PROFILE_LINE_WIDTH));
-    setProfileLine(line);
+    setProfilePoints(line);
     setProfilePosition(0.5);
     // Make the line big enough to see, and keep it out from under the bottom
     // sheet
@@ -724,7 +758,7 @@ export default function UnderfootMap() {
           <StructuresButton groups={structureGroups} />
           { loadedMapType === 'rocks' && (
             <ProfileButton
-              active={profileLine !== null}
+              active={profilePoints !== null}
               aboveStructures={structureGroups.length > 0}
               onClick={toggleProfile}
             />
@@ -740,7 +774,12 @@ export default function UnderfootMap() {
               units: underfootFeatures,
               position: profilePosition,
               onPositionChange: setProfilePosition,
-              onClose: () => setProfileLine(null),
+              pointCount: profilePoints?.length ?? 0,
+              followTrails,
+              // It might still be looking
+              trailFound: trail !== null,
+              onFollowTrailsChange: setFollowTrails,
+              onClose: () => setProfilePoints(null),
             }}
           />
         </>
