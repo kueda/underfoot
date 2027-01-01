@@ -10,6 +10,7 @@ import {
   TRACE_FADING_PAINT,
   WATER_STYLE,
   WATERWAY_ARROWS_LAYER_ID,
+  lithologyColor,
 } from './mapStyles';
 
 function layer(id: string, style: StyleSpecification = WATER_STYLE) {
@@ -586,4 +587,13 @@ describe('OpenStreetMap attribution', () => {
       }
     });
   }
+});
+
+describe('lithologyColor', () => {
+  it('matches the color of units on the rocks map', () => {
+    expect(lithologyColor('welded tuff')).toBe('rgb(255,243,201)');
+    // The second of several with the same color
+    expect(lithologyColor('volcanic breccia')).toBe('rgb(255,213,157)');
+    expect(lithologyColor('not a lithology')).toBe('#000000');
+  });
 });

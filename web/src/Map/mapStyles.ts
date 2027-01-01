@@ -1,6 +1,7 @@
 import type {
   DataDrivenPropertyValueSpecification,
   ExpressionFilterSpecification,
+  FillLayerSpecification,
   LayerSpecification,
   SourceSpecification,
   StyleSpecification,
@@ -1217,6 +1218,17 @@ const WATER_STYLE: StyleSpecification = {
   ],
 };
 
+// The color the rocks map gives a lithology, for drawing units elsewhere
+function lithologyColor(lithology: string) {
+  const layer = ROCK_STYLE.layers.find(({ id }) => id === 'units') as FillLayerSpecification;
+  // ['match', input, lithologies, color, lithologies, color, ..., default]
+  const cases = (layer.paint?.['fill-color'] as unknown[]).slice(2);
+  const index = cases.findIndex((labels, i) => (
+    i % 2 === 0 && Array.isArray(labels) && labels.includes(lithology)
+  ));
+  return cases[index === -1 ? cases.length - 1 : index + 1] as string;
+}
+
 export {
   NO_STYLE,
   PATTERNS,
@@ -1225,4 +1237,5 @@ export {
   TRACE_FADING_PAINT,
   WATER_STYLE,
   WATERWAY_ARROWS_LAYER_ID,
+  lithologyColor,
 };
