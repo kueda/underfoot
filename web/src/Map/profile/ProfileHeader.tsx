@@ -9,6 +9,12 @@ export interface ProfileView {
   // The spot that's marked, as a fraction of the way along the profile
   position: number;
   onPositionChange: (position: number) => void;
+  // How many points it was drawn through, including its ends
+  pointCount: number;
+  // Whether it's supposed to follow trails, and whether it found a way to
+  followTrails: boolean;
+  trailFound: boolean;
+  onFollowTrailsChange: (followTrails: boolean) => void;
   onClose: () => void;
 }
 

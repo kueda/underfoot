@@ -9,6 +9,7 @@ import type { Map } from 'maplibre-gl';
 
 import GlossaryProvider from '../../glossary/GlossaryProvider';
 import type { RockUnit, UnderfootFeature, WaterFeature } from '../../packs/types';
+import FollowTrailsSwitch from '../profile/FollowTrailsSwitch';
 import ProfileChart from '../profile/ProfileChart';
 import ProfileUnits from '../profile/ProfileUnits';
 import ProfileHeader, { type ProfileView } from '../profile/ProfileHeader';
@@ -147,7 +148,16 @@ function MapBottomSheet({
                 { profileView && profileProps
                   ? (
                       <>
-                        <ProfileChart {...profileProps} />
+                        <ProfileChart {...profileProps}>
+                          <FollowTrailsSwitch
+                            checked={profileView.followTrails}
+                            found={profileView.trailFound}
+                            onChange={profileView.onFollowTrailsChange}
+                          />
+                          { profileView.pointCount === 2 && (
+                            <span>Tap the line to add a point</span>
+                          )}
+                        </ProfileChart>
                         <ProfileUnits
                           {...profileProps}
                           titles={mapValues(profileView.units, unit => unit.title)}

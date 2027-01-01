@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import { lithologyColor } from '../mapStyles';
 import { CALLOUT_HEIGHT, CALLOUT_RADIUS, placeCallouts } from './callouts';
@@ -10,6 +10,8 @@ interface Props {
   // The spot to mark, as a fraction of the way along the profile
   position: number;
   onPositionChange: (position: number) => void;
+  // Shown next to the legend
+  children?: ReactNode;
 }
 
 const SURFACE_COLOR = '#222222';
@@ -53,7 +55,9 @@ function FaultSymbol({ x, y, concealed }: { x: number; y: number; concealed: boo
 
 // Draws the terrain along a line at true scale, with the units at the surface,
 // numbered like they are in ProfileUnits, and the faults that cross it
-export default function ProfileChart({ profile, position, onPositionChange }: Props) {
+export default function ProfileChart({
+  profile, position, onPositionChange, children,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const dragging = useRef(false);
@@ -281,22 +285,21 @@ export default function ProfileChart({ profile, position, onPositionChange }: Pr
           </text>
         </svg>
       )}
-      { (hasFaults || hasConcealedFaults) && (
-        <div className="ProfileChartLegend">
-          { hasFaults && (
-            <div>
-              <svg width={16} height={16}><FaultSymbol x={8} y={16} concealed={false} /></svg>
-              <span>Fault</span>
-            </div>
-          )}
-          { hasConcealedFaults && (
-            <div>
-              <svg width={16} height={16}><FaultSymbol x={8} y={16} concealed /></svg>
-              <span>Concealed fault</span>
-            </div>
-          )}
-        </div>
-      )}
+      <div className="ProfileChartLegend">
+        { hasFaults && (
+          <div>
+            <svg width={16} height={16}><FaultSymbol x={8} y={16} concealed={false} /></svg>
+            <span>Fault</span>
+          </div>
+        )}
+        { hasConcealedFaults && (
+          <div>
+            <svg width={16} height={16}><FaultSymbol x={8} y={16} concealed /></svg>
+            <span>Concealed fault</span>
+          </div>
+        )}
+        {children}
+      </div>
     </div>
   );
 }

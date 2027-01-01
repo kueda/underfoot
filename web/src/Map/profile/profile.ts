@@ -42,12 +42,13 @@ const ELEVATION_COUNT = 1001;
 // tiles, in meters
 const MAX_ROUNDING_GAP = 2;
 
-function unitsFrom(tiles: TileAlongLine[], line: ProfileLine) {
-  const length = lineLength(line);
-  const parts = tiles.flatMap(({ start, end, features }) => features.flatMap(feature => {
+function unitsFrom(tiles: TileAlongLine[]) {
+  const parts = tiles.flatMap(({
+    segment, distanceAt, start, end, features,
+  }) => features.flatMap(feature => {
     // The line goes in or out of the unit each time it crosses an edge,
     // including the edges of holes
-    const edges = crossings(feature, line).sort((a, b) => a - b);
+    const edges = crossings(feature, segment).sort((a, b) => a - b);
     const { id, lithology } = feature.properties;
     const inside: ProfileUnit[] = [];
     for (let i = 1; i < edges.length; i += 2) {
@@ -57,8 +58,8 @@ function unitsFrom(tiles: TileAlongLine[], line: ProfileLine) {
         inside.push({
           id: Number(id),
           lithology: String(lithology),
-          start: from * length,
-          end: to * length,
+          start: distanceAt(from),
+          end: distanceAt(to),
         });
       }
     }
@@ -76,12 +77,13 @@ function unitsFrom(tiles: TileAlongLine[], line: ProfileLine) {
   return units;
 }
 
-function faultsFrom(tiles: TileAlongLine[], line: ProfileLine): ProfileFault[] {
-  const length = lineLength(line);
-  return tiles.flatMap(({ start, end, features }) => features.flatMap(feature => (
-    crossings(feature, line)
+function faultsFrom(tiles: TileAlongLine[]): ProfileFault[] {
+  return tiles.flatMap(({
+    segment, distanceAt, start, end, features,
+  }) => features.flatMap(feature => (
+    crossings(feature, segment)
       .filter(fraction => fraction >= start && fraction < end)
-      .map(fraction => ({ distance: fraction * length, properties: feature.properties }))
+      .map(fraction => ({ distance: distanceAt(fraction), properties: feature.properties }))
   ))).sort((a, b) => a.distance - b.distance);
 }
 
@@ -102,8 +104,8 @@ export async function readProfile(
       { length: ELEVATION_COUNT },
       (_, i) => elevationOf(length * i / (ELEVATION_COUNT - 1)),
     ),
-    units: unitsFrom(unitTiles, line),
-    faults: faultsFrom(faultTiles, line),
+    units: unitsFrom(unitTiles),
+    faults: faultsFrom(faultTiles),
   };
 }
 

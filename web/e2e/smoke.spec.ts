@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { PNG } from 'pngjs';
 
 // A cut-down copy of the real pack, built by fixtures/make-oakland-pack.sh
@@ -362,6 +362,86 @@ test('draws a profile along a line while offline', async ({ context, page }) => 
   await expect(chart).toBeHidden();
   await expect(button).toBeHidden();
   expect(alerts).toEqual([]);
+});
+
+test('follows trails between the ends of a profile while offline', async ({ context, page }) => {
+  const alerts = collectAlerts(page);
+  const { lat, lng } = STRUCTURES;
+  await page.goto(`/#map=11/${lat}/${lng}`);
+  await downloadOaklandPack(page);
+  await expect(page.locator('.MapBottomSheetHeader h3')).not.toHaveText('Unknown');
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Draw a profile' }).click();
+  const header = page.locator('.MapBottomSheetHeader');
+  await expect(header).toContainText('of 2.5 km');
+
+  const followTrails = page.getByLabel('Follow trails');
+  await followTrails.click();
+  await expect(header).toContainText(/of \d/);
+  await expect(header).not.toContainText('of 2.5 km');
+  await expect(page.getByText('None connect A and B')).toBeHidden();
+
+  // It goes back to the same straight line
+  await followTrails.click();
+  await expect(header).toContainText('of 2.5 km');
+  expect(alerts).toEqual([]);
+});
+
+test('adds, moves, and removes points of a profile', async ({ page }) => {
+  const { lat, lng } = STRUCTURES;
+  await page.goto(`/#map=11/${lat}/${lng}`);
+  await downloadOaklandPack(page);
+  await expect(page.locator('.MapBottomSheetHeader h3')).not.toHaveText('Unknown');
+  await page.getByRole('button', { name: 'Draw a profile' }).click();
+  const header = page.locator('.MapBottomSheetHeader');
+  await expect(header).toContainText('of 2.5 km');
+  const centerOf = async (locator: Locator) => {
+    const box = (await locator.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const ends = page.locator('.ProfileLineEnd');
+  // The map zooms to the line first
+  let lastX = NaN;
+  await expect.poll(async () => {
+    const previousX = lastX;
+    lastX = (await centerOf(ends.first())).x;
+    return lastX - previousX;
+  }).toBe(0);
+  const a = await centerOf(ends.filter({ hasText: 'A' }));
+  const b = await centerOf(ends.filter({ hasText: 'B' }));
+  const point = page.getByRole('button', { name: 'Remove this point' });
+
+  // Tapping the line adds a point to it instead of panning the map there
+  const hash = new URL(page.url()).hash;
+  const x = a.x + (b.x - a.x) / 4;
+  await page.mouse.click(x, a.y + 5);
+  await expect(point).toHaveCount(1);
+  expect((await centerOf(point)).x).toBeCloseTo(x, 0);
+  await expect(header).toContainText('of 2.5 km');
+  expect(new URL(page.url()).hash).toBe(hash);
+
+  // Dragging it bends the line, and isn't the same as tapping it
+  await page.mouse.move(x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(x, a.y - 100, { steps: 5 });
+  await page.mouse.up();
+  await expect(header).not.toContainText('of 2.5 km');
+  await expect(point).toHaveCount(1);
+
+  // Dropping one end close to the other closes the loop
+  await page.mouse.move(b.x, b.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 12, a.y + 8, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => centerOf(ends.filter({ hasText: 'B' }))).toEqual(a);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 5 });
+  await page.mouse.up();
+
+  await point.click();
+  await expect(point).toHaveCount(0);
+  await expect(header).toContainText('of 2.5 km');
 });
 
 // MapLibre adds `/<bearing>/<pitch>` to the `map=<zoom>/<lat>/<lng>` hash once either isn't 0

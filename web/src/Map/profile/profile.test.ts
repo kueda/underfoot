@@ -104,6 +104,30 @@ describe('readProfile', () => {
     expect(profile.units).toHaveLength(2);
   });
 
+  it('follows a line with bends', async () => {
+    // East to 60% of the way along LINE, then back to 20%
+    const line = [LINE[0], pointAlong(LINE, 0.6), pointAlong(LINE, 0.2)];
+    const structures = tileSource({ faults: [fault(0.5)] });
+    const profile = await readProfile({ contours: CONTOURS, rocks: ROCKS, structures }, line);
+    expect(profile.length).toBeCloseTo(LENGTH);
+    expect(profile.units.map(({ id }) => id)).toEqual([1, 2, 1]);
+    expect(profile.units.map(({ end }) => end / LENGTH)).toEqual([
+      expect.closeTo(0.25, 2), expect.closeTo(0.95, 2), expect.closeTo(1, 2),
+    ]);
+    expect(profile.faults.map(({ distance }) => distance / LENGTH)).toEqual([
+      expect.closeTo(0.5, 2), expect.closeTo(0.7, 2),
+    ]);
+  });
+
+  it('only reads each tile once, however many segments are in it', async () => {
+    const rocks = tileSource({ rock_units: [unit('1', -0.5, 1.5)] });
+    const line = Array.from({ length: 51 }, (_, i) => pointAlong(LINE, i / 50));
+    const { units } = await readProfile({ contours: CONTOURS, rocks }, line);
+    expect(units).toHaveLength(1);
+    const tiles = rocks.getZxy.mock.calls.map(tile => tile.join('/'));
+    expect(new Set(tiles).size).toBe(tiles.length);
+  });
+
   it('only reads tiles the line goes through', async () => {
     const rocks = tileSource({});
     await readProfile({ contours: CONTOURS, rocks }, [[-122.2, 37.8], [-122.16, 37.83]]);
