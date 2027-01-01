@@ -35,7 +35,8 @@ export interface ProfileSources {
   structures?: TileSource;
 }
 
-const ELEVATION_COUNT = 251;
+// About one for each pixel of the chart on a wide screen
+const ELEVATION_COUNT = 1001;
 
 // Gaps smaller than this between parts of a unit are from rounding in the
 // tiles, in meters

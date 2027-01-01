@@ -70,7 +70,7 @@ export function useLineOnMap(
         if (!current) return;
         const { lng, lat } = marker.getLngLat();
         const moved = moveEnd(current, i as 0 | 1, [lng, lat]);
-        // It might not be able to go as far as it was dragged
+        // It can't be dragged onto the other end
         marker.setLngLat(moved[i]);
         if (moved !== current) onChange(moved);
       });

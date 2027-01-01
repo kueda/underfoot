@@ -1,4 +1,4 @@
-import { maxBy } from 'lodash';
+import { countBy, maxBy } from 'lodash';
 
 import { lithologyColor } from '../mapStyles';
 import { withoutAge } from './format';
@@ -16,6 +16,12 @@ interface Props {
 // Lists the units along a profile with their numbers on the chart
 export default function ProfileUnits({ profile, titles, position, onPositionChange }: Props) {
   const { length, units } = profile;
+  const listed = distinctUnits(profile).map(({ id, lithology }) => {
+    const title = titles[id] || 'Unknown';
+    return { id, lithology, title, shortTitle: withoutAge(title) };
+  });
+  // Sometimes the age is the only difference
+  const shortTitleCounts = countBy(listed, 'shortTitle');
   const marked = unitAt(profile, position * length);
 
   // Marks the middle of the longest stretch of a unit
@@ -26,7 +32,7 @@ export default function ProfileUnits({ profile, titles, position, onPositionChan
 
   return (
     <ol className="ProfileUnits" aria-label="Units along the profile">
-      { distinctUnits(profile).map(({ id, lithology }, i) => (
+      { listed.map(({ id, lithology, title, shortTitle }, i) => (
         <li key={id}>
           <button
             type="button"
@@ -38,7 +44,7 @@ export default function ProfileUnits({ profile, titles, position, onPositionChan
               className="ProfileUnitColor"
               style={{ backgroundColor: lithologyColor(lithology) }}
             />
-            <span>{withoutAge(titles[id] ?? '') || 'Unknown'}</span>
+            <span>{shortTitleCounts[shortTitle] > 1 ? title : shortTitle}</span>
           </button>
         </li>
       ))}

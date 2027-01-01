@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   type LngLat,
-  MAX_LENGTH,
   type ProfileLine,
   lineAround,
   lineLength,
@@ -42,13 +41,6 @@ describe('moveEnd', () => {
     const to: LngLat = [-122.21, 37.81];
     expect(moveEnd(line, 0, to)).toEqual([to, line[1]]);
     expect(moveEnd(line, 1, to)).toEqual([line[0], to]);
-  });
-
-  it('stops at the maximum length in the direction it was dragged', () => {
-    const [start, end] = moveEnd(line, 1, [-122.2, 38.8]);
-    expect(start).toEqual(line[0]);
-    expect(lineLength([start, end])).toBeCloseTo(MAX_LENGTH, -1);
-    expect(end[1]).toBeGreaterThan(start[1]);
   });
 
   it('does not let the ends meet', () => {

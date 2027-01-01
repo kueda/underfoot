@@ -11,8 +11,7 @@ export interface WorldPoint {
   y: number;
 }
 
-// In meters. At true scale, the terrain along a longer line would look flat.
-export const MAX_LENGTH = 5000;
+// In meters
 const MIN_LENGTH = 50;
 export const DEFAULT_LENGTH = 2500;
 
@@ -35,7 +34,8 @@ function toLngLat({ x, y }: WorldPoint): LngLat {
 }
 
 // Meters on the ground. Mercator's scale changes with latitude, but not enough
-// to matter from one end of a profile to the other.
+// to matter from one end of a profile to the other, unless it's far longer than
+// a pack is wide.
 export function lineLength([start, end]: ProfileLine) {
   const a = toWorld(start);
   const b = toWorld(end);
@@ -54,22 +54,13 @@ export function pointAlong([start, end]: ProfileLine, fraction: number): LngLat 
 // A line from west to east with its middle at a point
 export function lineAround([lng, lat]: LngLat, length: number): ProfileLine {
   const metersPerDegree = EARTH_CIRCUMFERENCE * Math.cos(lat * Math.PI / 180) / 360;
-  const half = Math.min(Math.max(length, MIN_LENGTH), MAX_LENGTH) / 2 / metersPerDegree;
+  const half = Math.max(length, MIN_LENGTH) / 2 / metersPerDegree;
   return [[lng - half, lat], [lng + half, lat]];
 }
 
-// Moves one end of a line as close to a point as the maximum length allows
+// Moves one end of a line to a point, unless that's too close to the other end
 export function moveEnd(line: ProfileLine, index: 0 | 1, to: LngLat): ProfileLine {
   const fixed = line[1 - index];
-  const length = lineLength([fixed, to]);
-  if (length < MIN_LENGTH) return line;
-  let moved = to;
-  if (length > MAX_LENGTH) {
-    // The point can be far enough away that Mercator's scale is different
-    // there, so the first try only gets close
-    for (let i = 0; i < 2; i += 1) {
-      moved = pointAlong([fixed, moved], MAX_LENGTH / lineLength([fixed, moved]));
-    }
-  }
-  return index === 0 ? [moved, fixed] : [fixed, moved];
+  const moved: ProfileLine = index === 0 ? [to, fixed] : [fixed, to];
+  return lineLength(moved) < MIN_LENGTH ? line : moved;
 }

@@ -16,12 +16,12 @@ const PROFILE: Profile = {
 };
 const TITLES = { 1: 'Neroly Sandstone (late Miocene)', 2: 'Tuff' };
 
-function renderUnits(position = 0.5) {
+function renderUnits(position = 0.5, titles: Record<number, string> = TITLES) {
   const onPositionChange = vi.fn();
   render(
     <ProfileUnits
       profile={PROFILE}
-      titles={TITLES}
+      titles={titles}
       position={position}
       onPositionChange={onPositionChange}
     />,
@@ -34,6 +34,14 @@ describe('ProfileUnits', () => {
     const { buttons } = renderUnits();
     expect(buttons.map(button => button.textContent))
       .toEqual(['1Neroly Sandstone', '2Tuff', '3Unknown']);
+  });
+
+  it('keeps ages that tell units apart', () => {
+    const { buttons } = renderUnits(0.5, {
+      1: 'Alluvium (Holocene)', 2: 'Tuff (Miocene)', 3: 'Alluvium (Pleistocene)',
+    });
+    expect(buttons.map(button => button.textContent))
+      .toEqual(['1Alluvium (Holocene)', '2Tuff', '3Alluvium (Pleistocene)']);
   });
 
   it('only marks the unit at the marked spot', () => {

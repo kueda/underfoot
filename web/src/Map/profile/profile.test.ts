@@ -91,6 +91,13 @@ describe('readProfile', () => {
     expect(elevationAt(await readProfile({ contours, rocks: ROCKS }, LINE), 0)).toBe(25);
   });
 
+  it('does not have more elevations for longer lines, which can be any length', async () => {
+    const sources = { contours: CONTOURS, rocks: ROCKS };
+    const short = await readProfile(sources, LINE);
+    const long = await readProfile(sources, [LINE[0], pointAlong(LINE, 100)]);
+    expect(long.elevations).toHaveLength(short.elevations!.length);
+  });
+
   it('has no elevations where there are no contours', async () => {
     const profile = await readProfile({ contours: tileSource({}, 12), rocks: ROCKS }, LINE);
     expect(elevationAt(profile, 0)).toBeUndefined();

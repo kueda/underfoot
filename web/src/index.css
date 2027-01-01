@@ -265,12 +265,13 @@ body {
   line-height: 1;
 }
 
+/* The same as the one on the chart */
 .ProfileSpot {
   width: 12px;
   height: 12px;
   border: 2px solid white;
   border-radius: 50%;
-  background-color: #d32f2f;
+  background-color: #222;
   pointer-events: none;
 }
 
