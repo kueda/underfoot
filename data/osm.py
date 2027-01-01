@@ -10,6 +10,7 @@ import osmium
 import psycopg2
 
 from sources import util
+from trailheads import ways_out
 
 DBNAME = "underfoot_osm"
 DB_USER = "underfoot"
@@ -18,6 +19,19 @@ WAYS_TABLE_NAME = "underfoot_ways"
 NATURAL_WAYS_TABLE_NAME = "underfoot_natural_ways"
 NATURAL_NODES_TABLE_NAME = "underfoot_natural_nodes"
 PLACE_NODES_TABLE_NAME = "underfoot_place_nodes"
+
+# Kinds of ways that are trails or might be part of one
+TRAILS = ("bridleway", "footway", "path", "steps", "track")
+# Other kinds of ways that can't get someone to a trail on foot
+NOT_WALKABLE = ("construction", "elevator", "motorway", "motorway_link", "platform")
+# Surfaces of footways that are likely to be trails instead of paths in town
+TRAIL_SURFACES = (
+    "compacted", "dirt", "earth", "fine_gravel", "grass", "gravel", "ground", "mud",
+    "pebblestone", "rock", "sand", "unpaved", "wood", "woodchips"
+)
+# Whether people can walk on a way. What it says about walking matters more
+# than what it says about access in general.
+PUBLIC_SQL = "COALESCE(tags -> 'foot', tags -> 'access', 'yes') NOT IN ('no', 'private')"
 
 
 def create_database():
@@ -143,26 +157,139 @@ def is_osm_loaded():
     con.close()
     return osm_loaded
 
+def trailhead_service_road_ids():
+    """IDs of the service roads that lead from roads to the trails in the ways table"""
+    rows = util.run_sql(
+        f"""
+            WITH service_roads AS (
+              -- A way that leaves the pack and comes back is more than one line
+              SELECT id, ROW_NUMBER() OVER () AS line_id, linestring
+              FROM osm_ways
+              WHERE tags -> 'highway' = 'service' AND {PUBLIC_SQL}
+            ),
+            service_points AS (
+              SELECT id, line_id, (dump).path[1] AS position, (dump).geom AS geom
+              FROM (
+                SELECT id, line_id, ST_DumpPoints(linestring) AS dump FROM service_roads
+              ) AS dumps
+            ),
+            measured_points AS (
+              SELECT *, SUM(step) OVER (PARTITION BY line_id ORDER BY position) AS distance
+              FROM (
+                SELECT
+                  *,
+                  COALESCE(
+                    ST_Distance(
+                      geom, LAG(geom) OVER (PARTITION BY line_id ORDER BY position)
+                    ),
+                    0
+                  ) AS step
+                FROM service_points
+              ) AS steps
+            ),
+            -- Points of every way, with nulls for what doesn't apply. Comparing them
+            -- in windows takes a few sorts, where a join can take hours if Postgres
+            -- guesses wrong about how many there are.
+            all_points AS (
+              SELECT id, line_id, position, distance, geom, FALSE AS on_trail, FALSE AS on_road
+              FROM measured_points
+              UNION ALL
+              SELECT
+                NULL, NULL, NULL, NULL,
+                (ST_DumpPoints(linestring)).geom,
+                highway IN {TRAILS},
+                highway NOT IN {TRAILS + NOT_WALKABLE}
+              FROM {WAYS_TABLE_NAME}
+            ),
+            compared_points AS (
+              SELECT
+                id,
+                line_id,
+                position,
+                distance,
+                DENSE_RANK() OVER (ORDER BY geom) AS point_id,
+                COUNT(line_id) OVER same_point AS num_service_points,
+                BOOL_OR(on_trail) OVER same_point AS on_trail,
+                BOOL_OR(on_road) OVER same_point AS on_road
+              FROM all_points
+              WINDOW same_point AS (PARTITION BY geom)
+            )
+            -- Only the points where ways meet matter, which are far fewer
+            SELECT id, line_id, point_id, distance, on_trail, on_road
+            FROM compared_points
+            WHERE line_id IS NOT NULL AND (num_service_points > 1 OR on_trail OR on_road)
+            ORDER BY line_id, position
+        """,
+        dbname=DBNAME
+    )
+    ids_by_line = {line_id: way_id for way_id, line_id, *_ in rows}
+    return sorted({ids_by_line[line_id] for line_id in ways_out(row[1:] for row in rows)})
+
+
 def load_ways_data(data_path, pack=None):
     """Load ways from OSM data"""
     if not is_osm_loaded():
         load_osm_from_pbf(data_path, pack)
+    select_sql = """
+        SELECT
+          id,
+          COALESCE(
+              tags -> 'ref', tags -> 'tiger:name_base', tags -> 'name'
+          ) AS name,
+          tags -> 'highway' AS highway,
+          linestring
+        FROM osm_ways
+    """
     util.run_sql(f"DROP TABLE IF EXISTS {WAYS_TABLE_NAME}", dbname=DBNAME)
     util.run_sql(
         f"""
             CREATE TABLE {WAYS_TABLE_NAME} AS
-            SELECT
-              id,
-              COALESCE(
-                  tags -> 'ref', tags -> 'tiger:name_base', tags -> 'name'
-              ) AS name,
-              tags -> 'highway' AS highway,
-              linestring
-            FROM osm_ways
+            {select_sql}
             WHERE
-              tags -> 'highway' IS NOT NULL
+              tags -> 'highway' NOT IN ('footway', 'service', 'steps')
+              OR (
+                {PUBLIC_SQL}
+                AND (
+                  tags -> 'highway' = 'steps'
+                  OR (
+                    tags -> 'highway' = 'footway'
+                    AND COALESCE(tags -> 'footway', '') NOT IN (
+                      'access_aisle', 'crossing', 'traffic_island'
+                    )
+                    AND (tags ? 'name' OR tags -> 'surface' IN {TRAIL_SURFACES})
+                  )
+                )
+              )
         """,
         dbname=DBNAME
+    )
+    # Most steps in town are between paths that aren't included, so without a trail
+    # to connect to they'd look like specks
+    util.run_sql(
+        f"""
+            DELETE FROM {WAYS_TABLE_NAME}
+            WHERE highway = 'steps' AND name IS NULL AND id NOT IN (
+              SELECT UNNEST(ARRAY_AGG(id) FILTER (WHERE highway = 'steps'))
+              FROM (
+                SELECT id, highway, (ST_DumpPoints(linestring)).geom AS geom
+                FROM {WAYS_TABLE_NAME}
+              ) AS points
+              GROUP BY geom
+              HAVING BOOL_OR(highway IN {TRAILS} AND highway != 'steps')
+            )
+        """,
+        dbname=DBNAME
+    )
+    way_ids = trailhead_service_road_ids()
+    util.run_sql(
+        f"""
+            INSERT INTO {WAYS_TABLE_NAME}
+            {select_sql}
+            WHERE tags -> 'highway' = 'service' AND id = ANY(%s)
+        """,
+        dbname=DBNAME,
+        quiet=True,
+        interpolations=(way_ids,)
     )
 
 

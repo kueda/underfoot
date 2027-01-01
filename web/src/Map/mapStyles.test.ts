@@ -597,3 +597,23 @@ describe('lithologyColor', () => {
     expect(lithologyColor('not a lithology')).toBe('#000000');
   });
 });
+
+describe('ways', () => {
+  function layersShowing(highway: string, style: StyleSpecification) {
+    return style.layers
+      .filter(l => l.type === 'line' && l.source === 'ways' && 'filter' in l
+        && featureFilter(l.filter, 'filter')
+          .filter({ zoom: 14 }, { type: 'LineString', properties: { highway } }))
+      .map(({ id }) => id);
+  }
+
+  it.each(['path', 'track', 'footway', 'steps'])('dashes a %s like a trail', highway => {
+    for (const style of [ROCK_STYLE, WATER_STYLE]) {
+      expect(layersShowing(highway, style)).toEqual(['trails']);
+    }
+  });
+
+  it('draws other small ways as roads', () => {
+    expect(layersShowing('residential', ROCK_STYLE)).toEqual(['ways']);
+  });
+});

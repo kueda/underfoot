@@ -83,6 +83,12 @@ while it shows faults, so the outlines don't fill in the gaps in dashed faults.
 A pack's `osm` is the URL of an OSM extract, or a list of them for a pack that spans
 extracts. `osm.py` merges a list into a single `merged-<hash>.osm.pbf` with pyosmium.
 
+The ways layer leaves out most footways, steps, and service roads, since there are far too many
+in towns. `osm.py` keeps footways with a name or an unpaved surface, steps with a name or that
+meet a trail, and the service roads on the shortest way to a road from each place one meets a
+trail (`trailheads.py`), so trails that start at a parking lot connect to the road outside. The
+web app needs those connections to follow trails.
+
 When a pack is built, `water.py` also renames waterways from the pack's OSM extract
 (`waterway_names.py`): an OSM river, stream, or canal that runs along a waterway gives it
 its name, replacing the source's name, so corrections made in OSM show up in Underfoot at
