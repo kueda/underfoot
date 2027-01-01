@@ -5,6 +5,7 @@ import json
 import os
 import zipfile
 
+import fiona
 import pandas as pd
 import pytest
 from sources.util import usgs_states
@@ -386,7 +387,7 @@ def test_process_usgs_states_works_in_the_directory_of_its_source(tmp_path, monk
         work_dirs.append(os.getcwd())
         return "path"
     for name in ["download_shapes", "merge_shapes", "download_attributes", "merge_attributes",
-                 "schemify_attributes", "join_polygons_and_metadata"]:
+                 "schemify_attributes", "join_polygons_and_metadata", "process_faults"]:
         monkeypatch.setattr(usgs_states, name, record_work_dir)
     monkeypatch.chdir(tmp_path)
 
@@ -398,3 +399,111 @@ def test_process_usgs_states_works_in_the_directory_of_its_source(tmp_path, monk
 
     assert set(work_dirs) == {str(source_work_path)}
     assert (source_work_path / "citation.json").is_file()
+
+
+def write_faults_zip(tmp_path, state, codes):
+    """Write a faults archive like USGS's, with a line for each ARC_CODE"""
+    shp_path = tmp_path / "shp" / f"{state.lower()}faults_dd.shp"
+    shp_path.parent.mkdir(exist_ok=True)
+    with fiona.open(
+        shp_path, "w", driver="ESRI Shapefile", crs="EPSG:4267",
+        schema={"geometry": "LineString", "properties": {"ARC_CODE": "int"}}
+    ) as shapefile:
+        for code in codes:
+            shapefile.write({
+                "type": "Feature",
+                "properties": {"ARC_CODE": code},
+                "geometry": {"type": "LineString", "coordinates": [(-105, 40), (-104, 41)]},
+            })
+    with zipfile.ZipFile(tmp_path / f"{state}faults_dd.zip", "w") as archive:
+        for path in shp_path.parent.glob(f"{shp_path.stem}.*"):
+            archive.write(path, path.name)
+
+
+def read_properties(path):
+    """Properties of the features in a GeoJSON file"""
+    return [feature["properties"] for feature in json.loads(path.read_text())["features"]]
+
+
+def test_process_faults_writes_faults_and_folds(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    write_faults_zip(tmp_path, "CO", [10, 62])
+    usgs_states.process_faults(["CO"], "https://example.com")
+    assert read_properties(tmp_path / "faults.geojson") == [{
+        "type": "thrust",
+        "slip": None,
+        "certainty": "certain",
+        "queried": False,
+        "dip_side": "right",
+    }]
+    assert read_properties(tmp_path / "folds.geojson") == [
+        {"type": "syncline", "certainty": "approximate", "overturned": False}
+    ]
+
+
+def test_process_faults_keeps_the_direction_of_lines(tmp_path, monkeypatch):
+    # Which side a thrust fault's triangles go on depends on it
+    monkeypatch.chdir(tmp_path)
+    write_faults_zip(tmp_path, "CO", [10])
+    usgs_states.process_faults(["CO"], "https://example.com")
+    feature = json.loads((tmp_path / "faults.geojson").read_text())["features"][0]
+    start, end = feature["geometry"]["coordinates"]
+    assert start[0] < end[0]
+
+
+def test_process_faults_leaves_out_upper_plate_side_if_lines_are_inconsistent(
+    tmp_path, monkeypatch
+):
+    # Utah's thrust faults weren't all drawn with the upper plate on the right
+    monkeypatch.chdir(tmp_path)
+    write_faults_zip(tmp_path, "UT", [10])
+    write_faults_zip(tmp_path, "WA", [10])
+    usgs_states.process_faults(["UT", "WA"], "https://example.com")
+    assert [props["dip_side"] for props in read_properties(tmp_path / "faults.geojson")] == [
+        None, "right"]
+
+
+def test_process_faults_combines_states(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    write_faults_zip(tmp_path, "CO", [4])
+    write_faults_zip(tmp_path, "WY", [104])
+    usgs_states.process_faults(["CO", "WY"], "https://example.com")
+    assert [props["type"] for props in read_properties(tmp_path / "faults.geojson")] == [
+        "normal", "thrust"]
+
+
+def test_process_faults_leaves_out_other_lines(tmp_path, monkeypatch):
+    # A dike, a lineament, and a shoreline
+    monkeypatch.chdir(tmp_path)
+    write_faults_zip(tmp_path, "CO", [50, 93, 7])
+    usgs_states.process_faults(["CO"], "https://example.com")
+    assert not (tmp_path / "faults.geojson").exists()
+    assert not (tmp_path / "folds.geojson").exists()
+
+
+def test_process_faults_skips_states_without_faults(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    def download_file(url):
+        raise AssertionError(f"{url} doesn't exist")
+
+    monkeypatch.setattr(usgs_states, "download_file", download_file)
+    usgs_states.process_faults(["IA"], "https://example.com")
+    assert not (tmp_path / "faults.geojson").exists()
+
+
+@pytest.mark.parametrize("code,expected", [
+    (31, (None, None, "approximate", None)),
+    (52, ("normal", None, "concealed", None)),
+    # Low-angle normal fault
+    (109, ("normal", None, "certain", None)),
+    (73, ("normal", "left-lateral", "certain", None)),
+    (37, ("reverse", None, "inferred", "right")),
+    # The source didn't say which way these moved
+    (101, ("thrust", None, "certain", None)),
+    (57, ("strike-slip", "right-lateral", "concealed", None)),
+    (113, ("strike-slip", None, "certain", None)),
+])
+def test_fault_from_arc_code(code, expected):
+    fault = usgs_states.fault_from_arc_code(code)
+    assert (fault["type"], fault["slip"], fault["certainty"], fault["dip_side"]) == expected

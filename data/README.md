@@ -48,7 +48,7 @@ Each source is an executable Python script that creates a directory at `sources/
     1. `est_age`: Estimated age of the unit
 1. A JSON file named `citation.json` containing a single-item array of [CSL Data](https://github.com/citation-style-language/schema/blob/master/csl-data.json) items of the kind exported from Zotero.
 
-1. Optionally, GeoJSON files of geologic structures, if the source has them. `process_alacarte_structures` in `sources/util/rocks/structures.py` writes these for USGS databases made with ALACARTE. Its docstring explains what to check before using it for another source.
+1. Optionally, GeoJSON files of geologic structures, if the source has them. `process_alacarte_structures` in `sources/util/rocks/structures.py` writes these for USGS databases made with ALACARTE. Its docstring explains what to check before using it for another source. `process_usgs_states` in `sources/util/usgs_states.py` writes faults, and a few folds, for the statewide USGS sources.
     1. `faults.geojson`: `LineString`s with the following properties. Which side is left or right depends on the direction of the line, so don't reverse them.
         1. `type`: `thrust`, `reverse`, `normal`, `strike-slip`, or null if the source doesn't say
         1. `slip`: `right-lateral`, `left-lateral`, or null

@@ -6,6 +6,7 @@ import csv
 import json
 import os
 import re
+from functools import partial
 import pandas as pd
 from . import (
     call_cmd,
@@ -27,6 +28,7 @@ from .rocks import (
     span_from_lithology,
     span_from_text
 )
+from .rocks.structures import features_from_shapefile, write_structures
 
 SRS = "+proj=longlat +datum=NAD27 +no_defs"
 
@@ -50,6 +52,175 @@ ATTRIBUTE_COLUMN_NAMES = [
     "ROCKTYPE3",
     "UNIT_REF"
 ]
+
+# States these reports don't have a file of faults for
+STATES_WITHOUT_FAULTS = ("DE", "FL", "IA", "KS", "MD", "ND", "NE", "NY")
+
+# States where thrust and reverse faults weren't all drawn with the side that was pushed up
+# on the right, even though the documentation says they were. Where the ends of two meet, at
+# least 7% go in opposite directions in these states, and less than 4% do in the rest.
+STATES_WITH_INCONSISTENT_UPPER_PLATES = ("AZ", "ID", "MN", "NV", "OR", "UT")
+
+# Type, slip, and certainty of the faults with each ARC_CODE, from appendix 7 of the
+# documentation, e.g. https://pubs.usgs.gov/of/2005/1305/documents/CONUS_Wdocumentation.pdf
+FAULT_ARC_CODES = {
+    # Normal faults
+    4: ("normal", None, "certain"),
+    5: ("normal", None, "approximate"),
+    6: ("normal", None, "inferred"),
+    52: ("normal", None, "concealed"),
+    55: ("normal", "right-lateral", "concealed"),
+    56: ("normal", "left-lateral", "concealed"),
+    71: ("normal", "right-lateral", "certain"),
+    72: ("normal", "right-lateral", "approximate"),
+    73: ("normal", "left-lateral", "certain"),
+    74: ("normal", "left-lateral", "approximate"),
+    75: ("normal", "left-lateral", "inferred"),
+    76: ("normal", "right-lateral", "inferred"),
+    # Detachment faults, which are normal faults at a low angle
+    109: ("normal", None, "certain"),
+    110: ("normal", None, "approximate"),
+    111: ("normal", None, "inferred"),
+    112: ("normal", None, "concealed"),
+    # Thrust faults
+    10: ("thrust", None, "certain"),
+    11: ("thrust", None, "approximate"),
+    12: ("thrust", None, "inferred"),
+    16: ("thrust", "left-lateral", None),
+    17: ("thrust", "right-lateral", None),
+    53: ("thrust", None, "concealed"),
+    # Thrust faults that don't say which side was pushed up
+    101: ("thrust", None, "certain"),
+    102: ("thrust", None, "approximate"),
+    103: ("thrust", None, "inferred"),
+    104: ("thrust", None, "concealed"),
+    # Thrust faults that later moved like normal faults
+    105: ("thrust", None, "certain"),
+    106: ("thrust", None, "approximate"),
+    107: ("thrust", None, "inferred"),
+    108: ("thrust", None, "approximate"),
+    # High-angle reverse faults
+    35: ("reverse", None, "certain"),
+    36: ("reverse", None, "approximate"),
+    37: ("reverse", None, "inferred"),
+    54: ("reverse", None, "concealed"),
+    # Strike-slip faults
+    57: ("strike-slip", "right-lateral", "concealed"),
+    87: ("strike-slip", "right-lateral", "certain"),
+    88: ("strike-slip", "right-lateral", "approximate"),
+    89: ("strike-slip", "right-lateral", "inferred"),
+    58: ("strike-slip", "left-lateral", "concealed"),
+    90: ("strike-slip", "left-lateral", "certain"),
+    91: ("strike-slip", "left-lateral", "approximate"),
+    92: ("strike-slip", "left-lateral", "inferred"),
+    113: ("strike-slip", None, "certain"),
+    114: ("strike-slip", None, "approximate"),
+    115: ("strike-slip", None, "inferred"),
+    116: ("strike-slip", None, "concealed"),
+    # Faults that don't say how they moved
+    30: (None, None, "certain"),
+    31: (None, None, "approximate"),
+    32: (None, None, "inferred"),
+    100: (None, None, "concealed"),
+}
+
+# Codes for faults that were drawn with the side that was pushed up on the right
+UPPER_PLATE_ON_RIGHT_ARC_CODES = (10, 11, 12, 35, 36, 37)
+
+# Type and certainty of the folds with each ARC_CODE. The files of faults have a few
+FOLD_ARC_CODES = {
+    21: ("syncline", "certain"),
+    22: ("syncline", "approximate"),
+    23: ("syncline", "inferred"),
+    41: ("syncline", "certain"),
+    42: ("syncline", "approximate"),
+    43: ("syncline", "inferred"),
+    61: ("syncline", "certain"),
+    62: ("syncline", "approximate"),
+    63: ("syncline", "inferred"),
+    126: ("syncline", "concealed"),
+    24: ("anticline", "certain"),
+    25: ("anticline", "approximate"),
+    26: ("anticline", "inferred"),
+    44: ("anticline", "certain"),
+    45: ("anticline", "approximate"),
+    46: ("anticline", "inferred"),
+    64: ("anticline", "certain"),
+    65: ("anticline", "approximate"),
+    66: ("anticline", "inferred"),
+    127: ("anticline", "concealed"),
+}
+OVERTURNED_FOLD_ARC_CODES = (41, 42, 43, 44, 45, 46)
+
+
+def fault_from_arc_code(arc_code, upper_plate_on_right=True):
+    """Attributes of a fault from its ARC_CODE, or None if it isn't one. upper_plate_on_right
+    is whether the codes that are supposed to have that can be trusted to"""
+    if arc_code not in FAULT_ARC_CODES:
+        return None
+    fault_type, slip, certainty = FAULT_ARC_CODES[arc_code]
+    return {
+        "type": fault_type,
+        "slip": slip,
+        "certainty": certainty,
+        # These have the same codes as inferred ones
+        "queried": False,
+        "dip_side": (
+            "right" if upper_plate_on_right and arc_code in UPPER_PLATE_ON_RIGHT_ARC_CODES
+            else None
+        ),
+    }
+
+
+def fold_from_arc_code(arc_code):
+    """Attributes of a fold from its ARC_CODE, or None if it isn't one"""
+    if arc_code not in FOLD_ARC_CODES:
+        return None
+    fold_type, certainty = FOLD_ARC_CODES[arc_code]
+    return {
+        "type": fold_type,
+        "certainty": certainty,
+        "overturned": arc_code in OVERTURNED_FOLD_ARC_CODES,
+    }
+
+
+def download_faults(state, base_url):
+    """Download and extract the shapefile of a state's faults"""
+    url = os.path.join(base_url, f"{state}faults_dd.zip")
+    download_path = os.path.basename(url)
+    if not os.path.isfile(download_path):
+        log(f"DOWNLOADING {url}")
+        download_file(url)
+    shp_paths = [f"{state.lower()}faults_dd.shp", f"{state}faults_dd.shp"]
+    if not any(os.path.isfile(path) for path in shp_paths):
+        unzip(download_path)
+    for path in shp_paths:
+        if os.path.isfile(path):
+            return os.path.realpath(path)
+    raise FileNotFoundError(f"Could not find shapefile of faults in {url}")
+
+
+def _fault_from_properties(props, upper_plate_on_right):
+    return fault_from_arc_code(props["ARC_CODE"], upper_plate_on_right)
+
+
+def process_faults(states, base_url):
+    """Write the faults of states to faults.geojson, and any folds in the same files to
+    folds.geojson"""
+    faults = []
+    folds = []
+    for state in states:
+        if state in STATES_WITHOUT_FAULTS:
+            continue
+        path = download_faults(state, base_url)
+        upper_plate_on_right = state not in STATES_WITH_INCONSISTENT_UPPER_PLATES
+        faults += features_from_shapefile(
+            path, partial(_fault_from_properties, upper_plate_on_right=upper_plate_on_right))
+        folds += features_from_shapefile(
+            path, lambda props: fold_from_arc_code(props["ARC_CODE"]))
+    write_structures("faults", faults, SRS)
+    write_structures("folds", folds, SRS)
+
 
 def download_shapes(state, base_url):
     """Download and extract shapefiles"""
@@ -344,4 +515,5 @@ def process_usgs_states(
       polygons_join_col="UNIT_LINK",
       metadata_join_col="UNIT_LINK",
       output_path="units.geojson")
+    process_faults(states, base_url)
     copy_citation(base_path, work_path, states)
