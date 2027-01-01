@@ -281,13 +281,13 @@ test('shows and hides faults and strike and dip', async ({ page }) => {
   // Faults start out showing and strike and dip doesn't
   await expect(header).toContainText('Reverse fault');
 
-  const button = page.getByRole('button', { name: 'Show or hide structures' });
+  const button = page.getByRole('button', { name: 'Structures and legend' });
   await button.click();
-  await page.getByRole('menuitemcheckbox', { name: 'Strike and dip' }).click();
+  await page.getByRole('checkbox', { name: 'Strike and dip' }).click();
   await expect(header).toContainText(/Dips \d+° [NESW]+/);
-  await page.getByRole('menuitemcheckbox', { name: 'Strike and dip' }).click();
+  await page.getByRole('checkbox', { name: 'Strike and dip' }).click();
   await expect(header).toContainText('Reverse fault');
-  await page.getByRole('menuitemcheckbox', { name: 'Faults and folds' }).click();
+  await page.getByRole('checkbox', { name: 'Faults and folds' }).click();
   await expect(header).not.toContainText(/fault|Dips/);
   await page.keyboard.press('Escape');
 

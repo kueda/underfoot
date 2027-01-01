@@ -3,6 +3,7 @@ import { startCase } from 'lodash';
 import GlossaryText from '../../glossary/GlossaryText';
 import { RockUnit } from '../../packs/types';
 import { type Structure, structureTitle } from '../structures/describe';
+import StructureSymbol from '../structures/StructureSymbol';
 import { humanizeAge } from './util';
 
 // Header for rock unit in MapBottomSheet
@@ -28,6 +29,7 @@ export default function RocksHeader({ feature, structure }: {
         { structure && (
           <div>
             <label>Structure</label>
+            <StructureSymbol structure={structure} />
             {structureTitle(structure)}
           </div>
         ) }
