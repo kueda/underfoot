@@ -128,8 +128,15 @@ def load_contacts(units_table_name):
     dashes of faults."""
     faults_table_name = table_name_for("faults")
     # Combine the edges of one source at a time, because all of them at once can take a lot of
-    # memory. Units from different sources don't share edges, since the mask is buffered.
+    # memory. Units from different sources don't share edges, since the mask is buffered. Faults
+    # get a table so they can have an index, which takes this from minutes to seconds for a state.
     util.run_sql(f"""
+        CREATE TEMP TABLE buffered_faults ON COMMIT DROP AS
+        SELECT ST_Buffer(geom, {CONTACT_FAULT_DISTANCE}, 'quad_segs=2') AS geom
+        FROM {faults_table_name};
+        CREATE INDEX ON buffered_faults USING GIST (geom);
+        ANALYZE buffered_faults;
+
         INSERT INTO {table_name_for("contacts")} (geom)
         WITH merged AS MATERIALIZED (
             SELECT (ST_Dump(
@@ -142,13 +149,9 @@ def load_contacts(units_table_name):
             GROUP BY source
         ),
         edges AS (SELECT row_number() OVER () AS id, geom FROM merged),
-        faults AS MATERIALIZED (
-            SELECT ST_Buffer(geom, {CONTACT_FAULT_DISTANCE}, 'quad_segs=2') AS geom
-            FROM {faults_table_name}
-        ),
         edges_with_faults AS (
             SELECT edges.geom, ST_Union(faults.geom) AS faults_geom
-            FROM edges LEFT JOIN faults ON ST_Intersects(edges.geom, faults.geom)
+            FROM edges LEFT JOIN buffered_faults faults ON ST_Intersects(edges.geom, faults.geom)
             GROUP BY edges.id, edges.geom
         )
         SELECT (ST_Dump(
