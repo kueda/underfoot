@@ -11,6 +11,7 @@ import fiona
 
 import util
 from util import rocks
+from util.rocks.structures import faults_from_shapefile, write_structures
 
 
 def run():
@@ -168,6 +169,10 @@ def run():
                         },
                         'geometry': unit['geometry']
                     })
+
+    # The coordinates are the same as the ones copied from the units above
+    faults_path = os.path.join(dir_path, "of97-744_3d Folder", "mtllns.shp")
+    write_structures("faults", faults_from_shapefile(faults_path), util.SRS)
 
     # Copy over the citation JSON
     util.call_cmd([

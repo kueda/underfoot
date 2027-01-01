@@ -6,6 +6,7 @@ import os
 
 from util.proj import STATE_PLANE_CA_ZONE_3
 from util.rocks import process_usgs_source
+from util.rocks.structures import process_alacarte_structures
 
 
 def run():
@@ -19,4 +20,13 @@ def run():
             os.path.dirname(os.path.realpath(__file__)),
             "units.csv"
         )
+    )
+    process_alacarte_structures(
+        base_path=os.path.realpath(__file__),
+        lines_path="nesfgeo/*-geol.e00",
+        structures_path="nesfgeo/*-strc.e00",
+        srs=STATE_PLANE_CA_ZONE_3,
+        # Matches all 23 triangles on the published map, which are only on thrust faults
+        upper_plate_side="right",
+        upper_plate_types=("thrust",)
     )

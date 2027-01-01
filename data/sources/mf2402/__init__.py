@@ -7,6 +7,7 @@ import os
 
 from util.proj import NAD27_UTM10_PROJ4
 from util.rocks import process_usgs_source
+from util.rocks.structures import process_alacarte_structures
 
 
 def run():
@@ -20,4 +21,11 @@ def run():
             "units.csv"
         ),
         polygon_pattern="SO-GEOL7_U"
+    )
+    process_alacarte_structures(
+        base_path=os.path.realpath(__file__),
+        lines_path="wsogeo/wso-geol.e00",
+        structures_path="wsogeo/wso-strc.e00",
+        srs=NAD27_UTM10_PROJ4
+        # No upper_plate_side because the published map doesn't have triangles on faults
     )
