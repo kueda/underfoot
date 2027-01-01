@@ -13,6 +13,7 @@ const PROFILE: Profile = {
     { id: 3, lithology: 'shale', start: 900, end: 1000 },
   ],
   faults: [],
+  dips: [],
 };
 const TITLES = { 1: 'Neroly Sandstone (late Miocene)', 2: 'Tuff' };
 

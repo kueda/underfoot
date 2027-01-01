@@ -1,7 +1,9 @@
+import { sortBy } from 'lodash';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import { lithologyColor } from '../mapStyles';
 import { CALLOUT_HEIGHT, CALLOUT_RADIUS, placeCallouts } from './callouts';
+import type { ProfileDip } from './dips';
 import { type Profile, distinctUnits, elevationAt, unitAt } from './profile';
 import { formatDistance } from './format';
 
@@ -26,6 +28,9 @@ const TOP_ROOM = CALLOUT_HEIGHT + CALLOUT_RADIUS + 2;
 const BOTTOM_ROOM = 34;
 const MAX_RELIEF_HEIGHT = 160;
 const UNIT_BAND_HEIGHT = 14;
+// Long enough to stick out of the band of units
+const DIP_LENGTH = 20;
+const DIP_SPACING = 12;
 
 const KEYBOARD_STEP = 0.01;
 
@@ -53,8 +58,23 @@ function FaultSymbol({ x, y, concealed }: { x: number; y: number; concealed: boo
   );
 }
 
+function DipSymbol({ x, y, right, down }: { x: number; y: number; right: number; down: number }) {
+  return (
+    <line
+      className="dip"
+      x1={x}
+      y1={y}
+      x2={x + right}
+      y2={y + down}
+      stroke={SURFACE_COLOR}
+      strokeWidth={1.5}
+    />
+  );
+}
+
 // Draws the terrain along a line at true scale, with the units at the surface,
-// numbered like they are in ProfileUnits, and the faults that cross it
+// numbered like they are in ProfileUnits, the faults that cross it, and the
+// slopes of layers that were measured near it
 export default function ProfileChart({
   profile, position, onPositionChange, children,
 }: Props) {
@@ -122,6 +142,29 @@ export default function ProfileChart({
       ...top.map(({ distance, y }) => `${xOf(distance)},${y}`),
       ...top.reverse().map(({ distance, y }) => `${xOf(distance)},${y + UNIT_BAND_HEIGHT}`),
     ].join(' ');
+  }
+
+  // The ones closest to the line, if there isn't room for all of them
+  const shownDips: ProfileDip[] = [];
+  for (const dip of sortBy(profile.dips, 'offset')) {
+    if (shownDips.every(({ distance }) => (
+      Math.abs(distance - dip.distance) * scale >= DIP_SPACING
+    ))) shownDips.push(dip);
+  }
+
+  // From the surface into the ground
+  function dipLine({ distance, angle }: ProfileDip) {
+    const x = xOf(distance);
+    const y = surfaceY(distance);
+    const right = Math.cos(angle) * DIP_LENGTH;
+    const down = -Math.sin(angle) * DIP_LENGTH;
+    const isUnderground = (sign: number) => (
+      y + sign * down > surfaceY(distance + sign * right / scale)
+    );
+    const downhill = down < 0 ? -1 : 1;
+    // Layers that aren't as steep as a hill go into it on the way up
+    const sign = !isUnderground(downhill) && isUnderground(-downhill) ? -downhill : downhill;
+    return { x, y, right: sign * right, down: sign * down };
   }
 
   function moveTo(event: React.PointerEvent<SVGSVGElement>) {
@@ -202,6 +245,9 @@ export default function ProfileChart({
               stroke="white"
               strokeWidth={1.5}
             />
+          ))}
+          { sortBy(shownDips, 'distance').map(dip => (
+            <DipSymbol key={`${dip.distance}/${dip.offset}`} {...dipLine(dip)} />
           ))}
           <polyline
             className="surface"
@@ -296,6 +342,12 @@ export default function ProfileChart({
           <div>
             <svg width={16} height={16}><FaultSymbol x={8} y={16} concealed /></svg>
             <span>Concealed fault</span>
+          </div>
+        )}
+        { shownDips.length > 0 && (
+          <div>
+            <svg width={16} height={16}><DipSymbol x={3} y={3} right={10} down={10} /></svg>
+            <span>Slope of layers, measured nearby</span>
           </div>
         )}
         {children}

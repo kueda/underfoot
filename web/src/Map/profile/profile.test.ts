@@ -119,6 +119,23 @@ describe('readProfile', () => {
     ]);
   });
 
+  it('has dips near a straight line, but not one with bends', async () => {
+    const structures = tileSource({
+      dips: [{
+        type: 'point',
+        points: [pointAlong(LINE, 0.3)],
+        properties: { type: 'bedding', strike: 0, dip: 30 },
+      }],
+    });
+    const sources = { contours: CONTOURS, rocks: ROCKS, structures };
+    const { dips } = await readProfile(sources, LINE);
+    expect(dips).toHaveLength(1);
+    expect(dips[0].distance / LENGTH).toBeCloseTo(0.3, 2);
+    const bent = [LINE[0], pointAlong(LINE, 0.6), [-122.18, 37.801] as LngLat];
+    expect((await readProfile(sources, bent)).dips).toEqual([]);
+    expect((await readProfile({ contours: CONTOURS, rocks: ROCKS }, LINE)).dips).toEqual([]);
+  });
+
   it('only reads each tile once, however many segments are in it', async () => {
     const rocks = tileSource({ rock_units: [unit('1', -0.5, 1.5)] });
     const line = Array.from({ length: 51 }, (_, i) => pointAlong(LINE, i / 50));

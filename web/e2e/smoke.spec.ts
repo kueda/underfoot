@@ -317,6 +317,7 @@ test('draws a profile along a line while offline', async ({ context, page }) => 
   await expect(header).toContainText(/Elevation\d+ m/);
   expect(await chart.locator('polygon').count()).toBeGreaterThan(1);
   expect(await chart.locator('.fault').count()).toBeGreaterThan(0);
+  expect(await chart.locator('.dip').count()).toBeGreaterThan(0);
 
   // Moving along the profile moves the dot on the map
   const spot = page.locator('.ProfileSpot');
