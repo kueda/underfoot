@@ -298,6 +298,72 @@ test('shows and hides faults and strike and dip', async ({ page }) => {
   expect(alerts).toEqual([]);
 });
 
+test('draws a profile along a line while offline', async ({ context, page }) => {
+  const alerts = collectAlerts(page);
+  const { lat, lng } = STRUCTURES;
+  await page.goto(`/#map=11/${lat}/${lng}`);
+  await downloadOaklandPack(page);
+  const heading = page.locator('.MapBottomSheetHeader h3');
+  await expect(heading).not.toHaveText('Unknown');
+  await context.setOffline(true);
+
+  const button = page.getByRole('button', { name: 'Draw a profile' });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  const chart = page.getByRole('slider', { name: 'Position along the profile' });
+  await expect(chart).toBeInViewport({ ratio: 1 });
+  const header = page.locator('.MapBottomSheetHeader');
+  await expect(header).toContainText('1.3 of 2.5 km');
+  await expect(header).toContainText(/Elevation\d+ m/);
+  expect(await chart.locator('polygon').count()).toBeGreaterThan(1);
+  expect(await chart.locator('.fault').count()).toBeGreaterThan(0);
+
+  // Moving along the profile moves the dot on the map
+  const spot = page.locator('.ProfileSpot');
+  const spotX = async () => (await spot.boundingBox())!.x;
+  const middleX = await spotX();
+  const chartBox = (await chart.boundingBox())!;
+  await page.mouse.move(chartBox.x + chartBox.width / 2, chartBox.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(chartBox.x + chartBox.width - 1, chartBox.y + 50, { steps: 5 });
+  await page.mouse.up();
+  await expect(header).toContainText('2.5 of 2.5 km');
+  expect(await spotX()).toBeGreaterThan(middleX + 100);
+
+  // So does choosing a unit
+  await page.getByRole('list', { name: 'Units along the profile' })
+    .getByRole('button').first().click();
+  await expect(header).not.toContainText('2.5 of 2.5 km');
+  expect(await spotX()).toBeLessThan(middleX);
+
+  // Dragging an end of the line changes the profile, but doesn't pan the map
+  const hash = new URL(page.url()).hash;
+  const end = page.locator('.ProfileLineEnd').filter({ hasText: 'B' });
+  const endBox = (await end.boundingBox())!;
+  const endX = endBox.x + endBox.width / 2;
+  const endY = endBox.y + endBox.height / 2;
+  await page.mouse.move(endX, endY);
+  await page.mouse.down();
+  await page.mouse.move(endX - 300, endY, { steps: 5 });
+  await page.mouse.up();
+  await expect(header).not.toContainText('2.5 km');
+  expect(new URL(page.url()).hash).toBe(hash);
+
+  await page.getByRole('button', { name: 'close profile' }).click();
+  await expect(chart).toBeHidden();
+  await expect(end).toBeHidden();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+  // Only the rocks map has it, and switching closes it
+  await button.click();
+  await expect(chart).toBeVisible();
+  await page.getByRole('button', { name: 'open drawer' }).click();
+  await page.getByRole('button', { name: 'Water', exact: true }).click();
+  await expect(chart).toBeHidden();
+  await expect(button).toBeHidden();
+  expect(alerts).toEqual([]);
+});
+
 // MapLibre adds `/<bearing>/<pitch>` to the `map=<zoom>/<lat>/<lng>` hash once either isn't 0
 function hashMapParts(page: Page) {
   return new URL(page.url()).hash.match(/map=([^&]*)/)?.[1].split('/') ?? [];

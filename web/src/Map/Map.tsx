@@ -24,6 +24,7 @@ import {
   type StructureGroup,
 } from '../useAppStore';
 import MapBottomSheet from './MapBottomSheet/MapBottomSheet';
+import { profileSheetHeight } from './MapBottomSheet/profileSheetHeight';
 import CurrentLocationButton from './CurrentLocationButton';
 import TraceButton from './TraceButton';
 import {
@@ -36,6 +37,11 @@ import {
   flowLabels,
 } from './flowTrace';
 import { nearestLineFeature, nearestPointFeature } from './nearestLineFeature';
+import { DEFAULT_LENGTH, type ProfileLine, lineAround, lineLength } from './profile/line';
+import ProfileButton from './profile/ProfileButton';
+import type { ProfileSources } from './profile/profile';
+import { useLineOnMap } from './profile/useLineOnMap';
+import { useProfile } from './profile/useProfile';
 import type { Structure } from './structures/describe';
 import {
   CONTACTS_LAYER_ID,
@@ -147,6 +153,13 @@ addProtocol('pmtiles', request => {
   });
 });
 
+// How much of the width of the map a new profile line can take up
+const PROFILE_LINE_WIDTH = 0.6;
+// Pixels to leave around a new profile line, including for the app bar on top
+// and the buttons on the right. Phones on their side don't have room for much
+// more.
+const PROFILE_LINE_MARGINS = { top: 90, bottom: 30, left: 60, right: 100 };
+
 export default function UnderfootMap() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<Map>();
@@ -177,6 +190,21 @@ export default function UnderfootMap() {
   const [citations, setCitations] = useState<Citations>({});
   // Flow labels of the waterway each trace starts from, if it's showing
   const [traces, setTraces] = useState<Traces>(NO_TRACES);
+  const [profileLine, setProfileLine] = useState<ProfileLine | null>(null);
+  // The spot that's marked along the profile, from 0 to 1
+  const [profilePosition, setProfilePosition] = useState(0.5);
+  const profile = useProfile(profileLine, (): ProfileSources => {
+    const contours = protocol.get('contours');
+    const rocks = protocol.get('rocks');
+    if (!contours || !rocks) throw new Error('No pack loaded');
+    return {
+      contours,
+      rocks,
+      // Without any, this would still have the last pack's that did
+      structures: structureGroups.includes('faults') ? protocol.get('structures') : undefined,
+    };
+  });
+  useLineOnMap(map.current, profileLine, profilePosition, setProfileLine);
   const { add: log } = useLogging();
   // A location from the URL hash (shared link) that should override the default
   // "recenter on the pack" behavior when the linked pack loads. A null packId
@@ -463,6 +491,7 @@ export default function UnderfootMap() {
       // A new style resets the trace layers' filters and the faded colors, and
       // a trace from another pack's labels wouldn't mean anything anyway
       setTraces(NO_TRACES);
+      setProfileLine(null);
       // If there's no pack, ensure style gets reset so map is blank
       if (!currentPackId) {
         releaseShownPackFiles.current();
@@ -651,13 +680,38 @@ export default function UnderfootMap() {
     setTraces(newTraces);
   }
 
+  function toggleProfile() {
+    const mapInstance = map.current;
+    if (!mapInstance) return;
+    if (profileLine) {
+      setProfileLine(null);
+      return;
+    }
+    const { lng, lat } = mapInstance.getCenter();
+    const bounds = mapInstance.getBounds();
+    const mapWidth = lineLength([[bounds.getWest(), lat], [bounds.getEast(), lat]]);
+    const line = lineAround([lng, lat], Math.min(DEFAULT_LENGTH, mapWidth * PROFILE_LINE_WIDTH));
+    setProfileLine(line);
+    setProfilePosition(0.5);
+    // Make the line big enough to see, and keep it out from under the bottom
+    // sheet
+    mapInstance.fitBounds(line, {
+      padding: {
+        ...PROFILE_LINE_MARGINS,
+        bottom: profileSheetHeight() + PROFILE_LINE_MARGINS.bottom,
+      },
+    });
+  }
+
   return (
     <div className="map-wrapper">
       <div className={`map ${loadedPackId ? 'loaded' : ''}`} ref={mapContainer} />
       <CurrentLocationButton map={map.current} />
       { loadedPackId && (
         <>
-          <AddIcon fontSize="large" className="add-icon" style={{ pointerEvents: 'none' }} />
+          { !profile && (
+            <AddIcon fontSize="large" className="add-icon" style={{ pointerEvents: 'none' }} />
+          )}
           { loadedMapType === 'water' && TRACE_DIRECTIONS.map(direction => (
             <TraceButton
               key={direction}
@@ -668,12 +722,26 @@ export default function UnderfootMap() {
             />
           ))}
           <StructuresButton groups={structureGroups} />
+          { loadedMapType === 'rocks' && (
+            <ProfileButton
+              active={profileLine !== null}
+              aboveStructures={structureGroups.length > 0}
+              onClick={toggleProfile}
+            />
+          )}
           <MapBottomSheet
             feature={underfootFeature}
             structures={structures}
             citations={citations}
             mapType={mapType}
             map={map.current}
+            profileView={profile && {
+              profile,
+              units: underfootFeatures,
+              position: profilePosition,
+              onPositionChange: setProfilePosition,
+              onClose: () => setProfileLine(null),
+            }}
           />
         </>
       ) }
