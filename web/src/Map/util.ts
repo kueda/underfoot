@@ -4,10 +4,10 @@ import * as pmtiles from 'pmtiles';
 
 import type { Pack } from '../packs/Pack';
 import { RockUnit, UnzippedPackData } from '../packs/types';
-import { type StructureGroup, structureVisibility } from '../useAppStore';
+import { structureVisibility } from '../useAppStore';
 import { Citation, Citations, UnderfootFeatures } from './types';
 import { ROCK_STYLE, SEA_LAYER_ID, WATER_STYLE } from './mapStyles';
-import { addStructures, structureGroups } from './structures/styles';
+import { addStructures } from './structures/styles';
 
 // Where the map starts when a pack loads: the pack's default view if it has
 // one, otherwise the center of its ways tiles, zoomed out a bit from their
@@ -26,8 +26,8 @@ export function packStartView(
   };
 }
 
-// Shows a pack's rocks or water on the map. Returns the kinds of geologic
-// structures the map can show, which depends on what's in the pack.
+// Shows a pack's rocks or water on the map. Returns the layers in the tiles of
+// geologic structures the map can show, which depend on what's in the pack.
 export async function loadMapFromPackData(
   packData: UnzippedPackData,
   protocol: pmtiles.Protocol,
@@ -36,12 +36,12 @@ export async function loadMapFromPackData(
   setFeatures: React.Dispatch<React.SetStateAction<UnderfootFeatures>>,
   setCitations: React.Dispatch<React.SetStateAction<Citations>>,
   contoursMaxZoom: number,
-): Promise<StructureGroup[]> {
+): Promise<string[]> {
   let pmtilesBlob: Blob | undefined;
   let featuresBlob: Blob | undefined;
   let citationsBlob: Blob | undefined;
   let style: StyleSpecification;
-  let structures: StructureGroup[] = [];
+  let structureTileLayers: string[] = [];
   // Citations of other tiles the style draws from, like the sea's on the rocks
   // map
   const extraCitationsBlobs: Record<string, Blob> = {};
@@ -77,9 +77,12 @@ export async function loadMapFromPackData(
       const metadata = await structuresPmtiles.getMetadata() as {
         vector_layers?: { id: string }[];
       };
-      const tileLayers = (metadata.vector_layers ?? []).map(({ id }) => id);
-      structures = structureGroups(tileLayers);
-      style = addStructures(style, { tileLayers, maxZoom, visible: structureVisibility() });
+      structureTileLayers = (metadata.vector_layers ?? []).map(({ id }) => id);
+      style = addStructures(style, {
+        tileLayers: structureTileLayers,
+        maxZoom,
+        visible: structureVisibility(),
+      });
     }
   }
   else {
@@ -141,5 +144,5 @@ export async function loadMapFromPackData(
       },
     });
   }
-  return structures;
+  return structureTileLayers;
 }

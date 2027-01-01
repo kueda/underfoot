@@ -10,10 +10,10 @@ import type { StructureGroup } from '../../useAppStore';
 import type { PatternShape } from '../pattern';
 
 // Black like on USGS maps
-const FAULT_COLOR = '#000000';
+export const FAULT_COLOR = '#000000';
 // USGS maps don't agree on a color for folds, but a different one from faults
 // keeps them from looking like another kind of fault
-const FOLD_COLOR = '#C00000';
+export const FOLD_COLOR = '#C00000';
 // There can be a lot of these, so they're lighter than faults
 const DIP_COLOR = '#555555';
 
@@ -30,14 +30,18 @@ export const STRUCTURE_SYMBOLS: Record<string, { shape: PatternShape; color: str
 
 // Solid where the mapper was sure of the location, dashed where they weren't,
 // and dotted where something younger covers it. Zero-length dashes with round
-// caps draw dots. A match expression needs all its arrays to be the same
-// length.
+// caps draw dots. Lengths are in multiples of the line's width, and a match
+// expression needs all its arrays to be the same length.
+const SOLID = [1, 0];
+const DASHED = [4, 2];
+const DOTTED = [0, 2];
+
 const DASHARRAY_EXP: DataDrivenPropertyValueSpecification<number[]> = [
   'match',
   ['get', 'certainty'],
-  ['approximate', 'inferred'], ['literal', [4, 2]],
-  'concealed', ['literal', [0, 2]],
-  ['literal', [1, 0]],
+  ['approximate', 'inferred'], ['literal', DASHED],
+  'concealed', ['literal', DOTTED],
+  ['literal', SOLID],
 ];
 
 const CAP_EXP: DataDrivenPropertyValueSpecification<'butt' | 'round' | 'square'> = [
@@ -47,8 +51,30 @@ const CAP_EXP: DataDrivenPropertyValueSpecification<'butt' | 'round' | 'square'>
   'butt',
 ];
 
+// The same as the expressions above, for drawing lines outside the map
+export function lineStyle(certainty: unknown): { dash: number[]; cap: 'butt' | 'round' } {
+  if (certainty === 'concealed') return { dash: DOTTED, cap: 'round' };
+  if (certainty === 'approximate' || certainty === 'inferred') return { dash: DASHED, cap: 'butt' };
+  return { dash: SOLID, cap: 'butt' };
+}
+
 const FAULT_WIDTH_EXP: ExpressionSpecification
   = ['interpolate', ['linear'], ['zoom'], 9, 1, 13, 2.5];
+
+const DIP_IMAGE_EXP: ExpressionSpecification = [
+  'case',
+  ['==', ['get', 'dip'], 0], 'dip-horizontal',
+  ['==', ['get', 'dip'], 90], 'dip-vertical',
+  ['==', ['get', 'overturned'], true], 'dip-overturned',
+  'dip',
+];
+
+// The same as the expression above, for drawing symbols outside the map
+export function dipImage({ dip, overturned }: Record<string, unknown>): string {
+  if (dip === 0) return 'dip-horizontal';
+  if (dip === 90) return 'dip-vertical';
+  return overturned === true ? 'dip-overturned' : 'dip';
+}
 
 // Puts a measurement's number at the end of its tick. The tick points down the
 // dip, which is 90 degrees clockwise from strike, so east for layers that
@@ -151,13 +177,7 @@ export const STRUCTURE_LAYERS: Record<StructureGroup, LayerSpecification[]> = {
       'type': 'symbol',
       'minzoom': 11,
       'layout': {
-        'icon-image': [
-          'case',
-          ['==', ['get', 'dip'], 0], 'dip-horizontal',
-          ['==', ['get', 'dip'], 90], 'dip-vertical',
-          ['==', ['get', 'overturned'], true], 'dip-overturned',
-          'dip',
-        ],
+        'icon-image': DIP_IMAGE_EXP,
         'icon-size': 0.75,
         'icon-rotate': ['get', 'strike'],
         'icon-rotation-alignment': 'map',

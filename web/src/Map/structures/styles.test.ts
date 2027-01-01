@@ -8,7 +8,10 @@ import {
   DIPS_LAYER_ID,
   STRUCTURE_LAYERS,
   UNIT_LINES_LAYER_ID,
+  FAULTS_LAYER_ID,
   addStructures,
+  dipImage,
+  lineStyle,
   structureGroups,
 } from './styles';
 
@@ -20,7 +23,7 @@ function rocksWith(tileLayers = ALL_TILE_LAYERS, visible = { faults: true, dips:
 
 function evaluate(layerId: string, property: string, properties: Record<string, unknown>) {
   const layer = Object.values(STRUCTURE_LAYERS).flat().find(({ id }) => id === layerId);
-  const value = (layer?.layout as Record<string, unknown>)[property];
+  const value = ({ ...layer?.layout, ...layer?.paint } as Record<string, unknown>)[property];
   const spec = property === 'text-offset'
     ? { 'type': 'array', 'value': 'number', 'length': 2, 'property-type': 'data-driven', 'expression': { interpolated: true, parameters: ['zoom', 'feature'] } }
     : undefined;
@@ -132,6 +135,7 @@ describe('strike and dip symbols', () => {
     [{ dip: 90, overturned: false }, 'dip-vertical'],
   ])('uses the symbol for %o', (properties, image) => {
     expect(evaluate(DIPS_LAYER_ID, 'icon-image', properties)).toBe(image);
+    expect(dipImage(properties)).toBe(image);
   });
 
   // y goes down the screen
@@ -142,6 +146,17 @@ describe('strike and dip symbols', () => {
     expect(offset[0] / 1.1).toBeCloseTo(x);
     expect(offset[1] / 1.1).toBeCloseTo(y);
   });
+});
+
+describe('lineStyle', () => {
+  it.each(['certain', 'approximate', 'inferred', 'concealed', undefined])(
+    'is what the map uses for %s lines',
+    certainty => {
+      const { dash, cap } = lineStyle(certainty);
+      expect(evaluate(FAULTS_LAYER_ID, 'line-dasharray', { certainty })).toEqual(dash);
+      expect(evaluate(FAULTS_LAYER_ID, 'line-cap', { certainty })).toBe(cap);
+    },
+  );
 });
 
 describe('fault triangles', () => {

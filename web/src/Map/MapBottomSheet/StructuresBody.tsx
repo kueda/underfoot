@@ -1,6 +1,7 @@
 import autolinker from 'autolinker';
 
 import { type Structure, structureDescription, structureTitle } from '../structures/describe';
+import StructureSymbol from '../structures/StructureSymbol';
 import type { Citations } from '../types';
 
 // Explains the geologic structures near the crosshairs
@@ -16,7 +17,10 @@ export default function StructuresBody({ structures, citations, unitSource }: {
         const source = String(structure.properties.source);
         return (
           <section key={structure.layer}>
-            <h3>{structureTitle(structure)}</h3>
+            <h3>
+              <StructureSymbol structure={structure} />
+              {structureTitle(structure)}
+            </h3>
             <p>{structureDescription(structure)}</p>
             { source !== unitSource && (
               <small

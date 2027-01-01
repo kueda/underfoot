@@ -29,7 +29,6 @@ import {
   useShowPacksModal,
   useStructureVisibility,
   useLogging,
-  type StructureGroup,
 } from '../useAppStore';
 import MapBottomSheet from './MapBottomSheet/MapBottomSheet';
 import { profileSheetHeight } from './MapBottomSheet/profileSheetHeight';
@@ -197,8 +196,8 @@ export default function UnderfootMap() {
   const releaseShownPackFiles = useRef(() => {});
   const [mapFeature, setMapFeature] = useState<MapGeoJSONFeature>();
   const [structures, setStructures] = useState<Structure[]>([]);
-  // The kinds of geologic structures in the loaded pack
-  const [structureGroups, setStructureGroups] = useState<StructureGroup[]>([]);
+  // Layers in the loaded pack's tiles of geologic structures
+  const [structureTileLayers, setStructureTileLayers] = useState<string[]>([]);
   const structureVisibility = useStructureVisibility();
   const [underfootFeature, setUnderfootFeature] = useState<UnderfootFeature>();
   const [underfootFeatures, setUnderfootFeatures] = useState<UnderfootFeatures>({});
@@ -228,7 +227,7 @@ export default function UnderfootMap() {
       contours,
       rocks,
       // Without any, this would still have the last pack's that did
-      structures: structureGroups.length > 0 ? protocol.get('structures') : undefined,
+      structures: structureTileLayers.length > 0 ? protocol.get('structures') : undefined,
     };
   });
   const tapLine = useRef<(tap: MapMouseEvent) => boolean>(() => false);
@@ -336,13 +335,13 @@ export default function UnderfootMap() {
   // it loads
   useEffect(() => {
     const mapInstance = map.current;
-    if (!mapInstance || !loadedPackId || structureGroups.length === 0) return;
+    if (!mapInstance || !loadedPackId || structureTileLayers.length === 0) return;
     const hasContacts = Boolean(mapInstance.getLayer(CONTACTS_LAYER_ID));
     const visibilities = layerVisibility(structureVisibility, hasContacts);
     for (const [id, visibility] of Object.entries(visibilities)) {
       if (mapInstance.getLayer(id)) mapInstance.setLayoutProperty(id, 'visibility', visibility);
     }
-  }, [loadedPackId, structureGroups, structureVisibility]);
+  }, [loadedPackId, structureTileLayers, structureVisibility]);
 
   useEffect(() => {
     if (!mapContainer.current) return;
@@ -621,7 +620,7 @@ export default function UnderfootMap() {
       }
 
       log(`Calling loadMapFromPackData for ${mapType}`);
-      const loadedStructureGroups = await loadMapFromPackData(
+      const loadedStructureTileLayers = await loadMapFromPackData(
         packData,
         protocol,
         map.current,
@@ -630,7 +629,7 @@ export default function UnderfootMap() {
         setCitations,
         contoursHeader.maxZoom,
       );
-      setStructureGroups(loadedStructureGroups);
+      setStructureTileLayers(loadedStructureTileLayers);
 
       // Track style loading completion
       void map.current.once('styledata', () => {
@@ -755,11 +754,11 @@ export default function UnderfootMap() {
               onClick={() => toggleTrace(direction)}
             />
           ))}
-          <StructuresButton groups={structureGroups} />
+          <StructuresButton tileLayers={structureTileLayers} />
           { loadedMapType === 'rocks' && (
             <ProfileButton
               active={profilePoints !== null}
-              aboveStructures={structureGroups.length > 0}
+              aboveStructures={structureTileLayers.length > 0}
               onClick={toggleProfile}
             />
           )}

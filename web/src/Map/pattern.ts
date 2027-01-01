@@ -31,11 +31,16 @@ export function patternSvg(shape: PatternShape, color: string): string {
   return TEMPLATES[shape].replace(/currentColor/g, color);
 }
 
+// The same as a URL for an image
+export function patternUrl(shape: PatternShape, color: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(patternSvg(shape, color))}`;
+}
+
 // Loads a symbol or a tile of a pattern in a color on a transparent background, ready to
 // add to the map
 export async function loadPattern(shape: PatternShape, color: string): Promise<HTMLImageElement> {
   const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(patternSvg(shape, color))}`;
+  image.src = patternUrl(shape, color);
   await image.decode();
   return image;
 }
