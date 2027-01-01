@@ -177,11 +177,17 @@ def write_structures(name, features, srs):
     call_cmd(["ogr2ogr", "-s_srs", srs, "-t_srs", SRS, path, unprojected_path])
 
 
+def features_from_shapefile(path, attributes_for):
+    """GeoJSON features for the features in a shapefile that attributes_for returns
+    attributes for, given their properties"""
+    return _features(_records(path), attributes_for)
+
+
 def faults_from_shapefile(path, **kwargs):
     """GeoJSON features for the faults in a shapefile of lines with ALACARTE labels. Takes the
     same keyword arguments as fault_from_ltype"""
-    return _features(
-        _records(path), lambda props: fault_from_ltype(props.get("LTYPE"), **kwargs))
+    return features_from_shapefile(
+        path, lambda props: fault_from_ltype(props.get("LTYPE"), **kwargs))
 
 
 def _extract_e00s(pattern, uncompress):
