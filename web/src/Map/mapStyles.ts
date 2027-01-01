@@ -3,11 +3,13 @@ import type {
   ExpressionFilterSpecification,
   FillLayerSpecification,
   LayerSpecification,
+  LineLayerSpecification,
   SourceSpecification,
   StyleSpecification,
   SymbolLayerSpecification,
 } from 'maplibre-gl';
 
+import type { RoadGroup } from '../useAppStore';
 import {
   NO_TRACE_FILTER,
   TRACE_COLORS,
@@ -15,6 +17,13 @@ import {
   TraceDirection,
 } from './flowTrace';
 import type { PatternShape } from './pattern';
+import {
+  HIGHWAY_LINKS,
+  MAJOR_HIGHWAYS,
+  ROAD_GROUP_LAYERS,
+  ROAD_LABELS_LAYER_ID,
+  TRAILS,
+} from './roads';
 import { STRUCTURE_SYMBOLS, UNIT_LINES_LAYER_ID } from './structures/styles';
 
 const COLORS = {
@@ -71,16 +80,24 @@ const NO_STYLE: StyleSpecification = {
   layers: [],
 };
 
-// Ways for walking, which are dashed
-const TRAILS = ['footway', 'path', 'steps', 'track'];
-
 const waysLayers: LayerSpecification[] = [
   {
     'id': 'ways',
     'source': 'ways',
     'source-layer': 'underfoot_ways',
     'type': 'line',
-    'filter': ['match', ['get', 'highway'], ['motorway', 'primary', 'trunk', 'secondary', 'tertiary', ...TRAILS], false, true],
+    'filter': ['match', ['get', 'highway'], [...MAJOR_HIGHWAYS, ...HIGHWAY_LINKS, 'secondary', 'tertiary', ...TRAILS], false, true],
+    'paint': {
+      'line-color': COLORS.road,
+      'line-width': 1.6,
+    },
+  },
+  {
+    'id': 'highway-links',
+    'source': 'ways',
+    'source-layer': 'underfoot_ways',
+    'type': 'line',
+    'filter': ['match', ['get', 'highway'], HIGHWAY_LINKS, true, false],
     'paint': {
       'line-color': COLORS.road,
       'line-width': 1.6,
@@ -91,7 +108,7 @@ const waysLayers: LayerSpecification[] = [
     'source': 'ways',
     'source-layer': 'underfoot_ways',
     'type': 'line',
-    'filter': ['match', ['get', 'highway'], ['motorway', 'primary', 'trunk'], true, false],
+    'filter': ['match', ['get', 'highway'], MAJOR_HIGHWAYS, true, false],
     'paint': {
       'line-color': COLORS.road,
       'line-width': 3,
@@ -121,7 +138,7 @@ const waysLayers: LayerSpecification[] = [
     },
   },
   {
-    'id': 'ways-labels',
+    'id': ROAD_LABELS_LAYER_ID,
     'source': 'ways',
     'source-layer': 'underfoot_ways',
     'type': 'symbol',
@@ -983,7 +1000,7 @@ const TRACE_FADING_PAINT: FadingPaint[] = [
     faded: fadedOverLand(COLORS.road),
   })),
   {
-    layer: 'ways-labels',
+    layer: ROAD_LABELS_LAYER_ID,
     property: 'text-color',
     color: WATER_MAP_COLORS.roadLabel,
     faded: fadedOverLand(COLORS.roadLabel),
@@ -1232,6 +1249,19 @@ function lithologyColor(lithology: string) {
   return cases[index === -1 ? cases.length - 1 : index + 1] as string;
 }
 
+// How a map draws a group of roads, for drawing them elsewhere. Dashes are in
+// multiples of the width.
+function roadLine(group: RoadGroup, mapType: string) {
+  const style = mapType === 'water' ? WATER_STYLE : ROCK_STYLE;
+  const [layerId] = ROAD_GROUP_LAYERS[group];
+  const { paint } = style.layers.find(({ id }) => id === layerId) as LineLayerSpecification;
+  return {
+    color: paint?.['line-color'] as string,
+    width: paint?.['line-width'] as number,
+    dash: paint?.['line-dasharray'] as number[] | undefined,
+  };
+}
+
 export {
   NO_STYLE,
   PATTERNS,
@@ -1241,4 +1271,5 @@ export {
   WATER_STYLE,
   WATERWAY_ARROWS_LAYER_ID,
   lithologyColor,
+  roadLine,
 };

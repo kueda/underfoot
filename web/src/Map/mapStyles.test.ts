@@ -58,7 +58,7 @@ function lightness(color: unknown) {
   return channels.reduce((sum, channel) => sum + channel, 0);
 }
 
-const ROAD_LINE_LAYERS = ['ways', 'highways', 'roads', 'trails'];
+const ROAD_LINE_LAYERS = ['ways', 'highway-links', 'highways', 'roads', 'trails'];
 
 describe('WATER_STYLE', () => {
   it('draws roads lighter than the rocks map so they compete less with the water', () => {

@@ -27,12 +27,14 @@ import {
   useMapType,
   useSetCurrentPackId,
   useShowPacksModal,
+  useRoadVisibility,
   useStructureVisibility,
   useLogging,
 } from '../useAppStore';
 import MapBottomSheet from './MapBottomSheet/MapBottomSheet';
 import { profileSheetHeight } from './MapBottomSheet/profileSheetHeight';
 import CurrentLocationButton from './CurrentLocationButton';
+import LayersButton from './LayersButton';
 import TraceButton from './TraceButton';
 import {
   FlowLabels,
@@ -64,9 +66,9 @@ import {
   FOLDS_LAYER_ID,
   layerVisibility,
 } from './structures/styles';
-import StructuresButton from './structures/StructuresButton';
 import { Citations, UnderfootFeatures } from './types';
 import { NO_STYLE, PATTERNS, SEA_LAYER_ID, TRACE_FADING_PAINT } from './mapStyles';
+import { ROAD_LABELS_LAYER_ID, roadLabelsFilter, roadLayerVisibility } from './roads';
 import { loadPattern, PATTERN_PIXEL_RATIO } from './pattern';
 import { loadMapFromPackData, packStartView } from './util';
 
@@ -199,6 +201,7 @@ export default function UnderfootMap() {
   // Layers in the loaded pack's tiles of geologic structures
   const [structureTileLayers, setStructureTileLayers] = useState<string[]>([]);
   const structureVisibility = useStructureVisibility();
+  const roadVisibility = useRoadVisibility();
   const [underfootFeature, setUnderfootFeature] = useState<UnderfootFeature>();
   const [underfootFeatures, setUnderfootFeatures] = useState<UnderfootFeatures>({});
   const [citations, setCitations] = useState<Citations>({});
@@ -342,6 +345,16 @@ export default function UnderfootMap() {
       if (mapInstance.getLayer(id)) mapInstance.setLayoutProperty(id, 'visibility', visibility);
     }
   }, [loadedPackId, structureTileLayers, structureVisibility]);
+
+  useEffect(() => {
+    const mapInstance = map.current;
+    // The layers aren't there until a pack loads
+    if (!mapInstance?.getLayer(ROAD_LABELS_LAYER_ID)) return;
+    mapInstance.setFilter(ROAD_LABELS_LAYER_ID, roadLabelsFilter(roadVisibility));
+    for (const [id, visibility] of Object.entries(roadLayerVisibility(roadVisibility))) {
+      mapInstance.setLayoutProperty(id, 'visibility', visibility);
+    }
+  }, [roadVisibility]);
 
   useEffect(() => {
     if (!mapContainer.current) return;
@@ -739,28 +752,31 @@ export default function UnderfootMap() {
   return (
     <div className="map-wrapper">
       <div className={`map ${loadedPackId ? 'loaded' : ''}`} ref={mapContainer} />
-      <CurrentLocationButton map={map.current} />
+      {/* From the bottom up */}
+      <div className="MapButtons">
+        <CurrentLocationButton map={map.current} />
+        { loadedPackId && (
+          <>
+            <LayersButton mapType={mapType} tileLayers={structureTileLayers} />
+            { loadedMapType === 'water' && TRACE_DIRECTIONS.map(direction => (
+              <TraceButton
+                key={direction}
+                direction={direction}
+                traceable={crosshairFlowLabels !== undefined}
+                active={traces[direction] !== null}
+                onClick={() => toggleTrace(direction)}
+              />
+            ))}
+            { loadedMapType === 'rocks' && (
+              <ProfileButton active={profilePoints !== null} onClick={toggleProfile} />
+            )}
+          </>
+        ) }
+      </div>
       { loadedPackId && (
         <>
           { !profile && (
             <AddIcon fontSize="large" className="add-icon" style={{ pointerEvents: 'none' }} />
-          )}
-          { loadedMapType === 'water' && TRACE_DIRECTIONS.map(direction => (
-            <TraceButton
-              key={direction}
-              direction={direction}
-              traceable={crosshairFlowLabels !== undefined}
-              active={traces[direction] !== null}
-              onClick={() => toggleTrace(direction)}
-            />
-          ))}
-          <StructuresButton tileLayers={structureTileLayers} />
-          { loadedMapType === 'rocks' && (
-            <ProfileButton
-              active={profilePoints !== null}
-              aboveStructures={structureTileLayers.length > 0}
-              onClick={toggleProfile}
-            />
           )}
           <MapBottomSheet
             feature={underfootFeature}

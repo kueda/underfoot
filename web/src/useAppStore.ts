@@ -31,14 +31,31 @@ const STRUCTURES_STORAGE_KEY = 'underfoot-structures';
 // Strike and dip symbols crowd the map, so they start out hidden
 const DEFAULT_STRUCTURE_VISIBILITY: StructureVisibility = { faults: true, dips: false };
 
+// Roads that show and hide together, on both maps
+export type RoadGroup = 'highways' | 'roads' | 'trails';
+
+type RoadVisibility = Record<RoadGroup, boolean>;
+
+interface RoadsState {
+  visible: RoadVisibility;
+  setVisible: (group: RoadGroup, visible: boolean) => void;
+}
+
+const ROADS_STORAGE_KEY = 'underfoot-roads';
+
+const DEFAULT_ROAD_VISIBILITY: RoadVisibility = { highways: true, roads: true, trails: true };
+
 // localStorage throws when the browser blocks it, and all that loses is what
 // was showing last time
-function storedStructureVisibility(): StructureVisibility {
-  const visibility = { ...DEFAULT_STRUCTURE_VISIBILITY };
+function storedVisibility<Group extends string>(
+  key: string,
+  defaults: Record<Group, boolean>,
+): Record<Group, boolean> {
+  const visibility = { ...defaults };
   try {
-    const stored = JSON.parse(localStorage.getItem(STRUCTURES_STORAGE_KEY) ?? '{}') as unknown;
-    for (const group of Object.keys(visibility) as StructureGroup[]) {
-      const value = (stored as Partial<StructureVisibility> | null)?.[group];
+    const stored = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown;
+    for (const group of Object.keys(visibility) as Group[]) {
+      const value = (stored as Partial<Record<Group, boolean>> | null)?.[group];
       if (typeof value === 'boolean') visibility[group] = value;
     }
   }
@@ -48,9 +65,9 @@ function storedStructureVisibility(): StructureVisibility {
   return visibility;
 }
 
-function storeStructureVisibility(visibility: StructureVisibility) {
+function storeVisibility(key: string, visibility: Record<string, boolean>) {
   try {
-    localStorage.setItem(STRUCTURES_STORAGE_KEY, JSON.stringify(visibility));
+    localStorage.setItem(key, JSON.stringify(visibility));
   }
   catch {
     // See above
@@ -91,6 +108,7 @@ export interface AppState {
   currentPack: CurrentPackState;
   map: MapTypeState;
   structures: StructuresState;
+  roads: RoadsState;
   packsModal: PacksModalState;
   logging: LogState;
   aboutModal: AboutModalState;
@@ -114,12 +132,21 @@ const useAppStore = create<AppState>(set => ({
     }),
   },
   structures: {
-    visible: storedStructureVisibility(),
+    visible: storedVisibility(STRUCTURES_STORAGE_KEY, DEFAULT_STRUCTURE_VISIBILITY),
     setVisible: (group: StructureGroup, visible: boolean) => set(state => {
       // Directly updating the visible property to avoid unnecessary object creation
       state.structures.visible = { ...state.structures.visible, [group]: visible };
-      storeStructureVisibility(state.structures.visible);
+      storeVisibility(STRUCTURES_STORAGE_KEY, state.structures.visible);
       return { structures: state.structures };
+    }),
+  },
+  roads: {
+    visible: storedVisibility(ROADS_STORAGE_KEY, DEFAULT_ROAD_VISIBILITY),
+    setVisible: (group: RoadGroup, visible: boolean) => set(state => {
+      // Directly updating the visible property to avoid unnecessary object creation
+      state.roads.visible = { ...state.roads.visible, [group]: visible };
+      storeVisibility(ROADS_STORAGE_KEY, state.roads.visible);
+      return { roads: state.roads };
     }),
   },
   packsModal: {
@@ -185,6 +212,8 @@ export const useMapType = () => useAppStore(s => s.map.mapType);
 export const useSetMapType = () => useAppStore(s => s.map.setMapType);
 export const useStructureVisibility = () => useAppStore(s => s.structures.visible);
 export const useSetStructureVisible = () => useAppStore(s => s.structures.setVisible);
+export const useRoadVisibility = () => useAppStore(s => s.roads.visible);
+export const useSetRoadVisible = () => useAppStore(s => s.roads.setVisible);
 export const usePacksModalShown = () => useAppStore(s => s.packsModal.packsModalShown);
 export const useRequestedPackId = () => useAppStore(s => s.packsModal.requestedPackId);
 export const useShowPacksModal = () => useAppStore(s => s.packsModal.showPacksModal);
@@ -196,6 +225,7 @@ export const useHideAboutModal = () => useAppStore(s => s.aboutModal.hideAboutMo
 
 // For use outside components
 export const structureVisibility = () => useAppStore.getState().structures.visible;
+export const roadVisibility = () => useAppStore.getState().roads.visible;
 
 // Export addLog function for use outside components
 export const addLog = (message: string) => {

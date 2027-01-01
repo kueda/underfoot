@@ -4,9 +4,10 @@ import * as pmtiles from 'pmtiles';
 
 import type { Pack } from '../packs/Pack';
 import { RockUnit, UnzippedPackData } from '../packs/types';
-import { structureVisibility } from '../useAppStore';
+import { roadVisibility, structureVisibility } from '../useAppStore';
 import { Citation, Citations, UnderfootFeatures } from './types';
 import { ROCK_STYLE, SEA_LAYER_ID, WATER_STYLE } from './mapStyles';
+import { withRoadVisibility } from './roads';
 import { addStructures } from './structures/styles';
 
 // Where the map starts when a pack loads: the pack's default view if it has
@@ -104,7 +105,7 @@ export async function loadMapFromPackData(
   const source = style.sources[mapType] as VectorSourceSpecification;
   const contoursSource = style.sources.contours as VectorSourceSpecification;
   map.setStyle({
-    ...style,
+    ...withRoadVisibility(style, roadVisibility()),
     sources: {
       ...style.sources,
       [mapType]: { ...source, maxzoom: maxZoom },

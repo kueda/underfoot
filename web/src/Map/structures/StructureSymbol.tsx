@@ -38,7 +38,7 @@ export default function StructureSymbol({ structure: { layer, properties } }: {
 }) {
   if (layer === 'dips') {
     return (
-      <svg className="StructureSymbol" width={DIP_SIZE} height={HEIGHT} aria-hidden>
+      <svg className="LegendSymbol" width={DIP_SIZE} height={HEIGHT} aria-hidden>
         <SymbolImage
           name={dipImage(properties)}
           size={DIP_SIZE}
@@ -54,7 +54,7 @@ export default function StructureSymbol({ structure: { layer, properties } }: {
   const { dash, cap } = lineStyle(properties.certainty);
   const isSolid = dash[1] === 0;
   return (
-    <svg className="StructureSymbol" width={WIDTH} height={HEIGHT} aria-hidden>
+    <svg className="LegendSymbol" width={WIDTH} height={HEIGHT} aria-hidden>
       {/* Under the line, so their outlines don't cut into its dashes */}
       { isFault && Boolean(properties.dip_side) && [center - 8, center + 8].map(x => (
         <SymbolImage key={x} name="fault-tooth" size={TOOTH_SIZE} x={x} />

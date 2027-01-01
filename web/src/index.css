@@ -58,6 +58,25 @@ body {
   z-index: 1;
 }
 
+/* One column from the bottom up, between the attribution button and the bottom
+   sheet. Buttons that don't fit, like on a phone held sideways, start another to
+   the left. */
+.MapButtons {
+  position: absolute;
+  top: 105px;
+  right: 15px;
+  bottom: 105px;
+  display: flex;
+  flex-flow: column-reverse wrap-reverse;
+  align-content: flex-start;
+  gap: 14px;
+  pointer-events: none;
+}
+.MapButtons > * {
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+
 .loading-modal {
   z-index: 1102 !important;
 }
@@ -158,20 +177,30 @@ body {
   user-select: text;
 }
 
-.StructureSymbol {
+.LegendSymbol {
   flex-shrink: 0;
   margin-inline-end: 5px;
   vertical-align: middle;
 }
 
-.StructuresPanel {
+.LayersPanel {
   box-sizing: border-box;
   width: 320px;
   padding: 5px 15px 10px 15px;
 }
-.StructuresPanel p {
+.LayersPanel p {
   margin: 10px 0 0 0;
   font-size: small;
+}
+.LayersPanel p + section {
+  margin-top: 10px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+.LayersPanelRoads {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .StructuresLegend {
   list-style: none;
@@ -186,7 +215,7 @@ body {
   gap: 10px;
   padding: 2px 0;
 }
-.StructuresLegend .StructureSymbol {
+.StructuresLegend .LegendSymbol {
   justify-self: center;
   margin: 0;
 }
@@ -208,7 +237,7 @@ body {
   flex-shrink: 0;
   font-weight: bold;
 }
-.StrikeAndDipInfo .StructureSymbol {
+.StrikeAndDipInfo .LegendSymbol {
   margin: 0;
 }
 
