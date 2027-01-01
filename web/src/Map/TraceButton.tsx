@@ -14,12 +14,6 @@ const ICONS: Record<TraceDirection, React.ReactNode> = {
   upstream: <TrendingUpIcon />,
 };
 
-// Stacked above CurrentLocationButton, with upstream on top
-const BOTTOMS: Record<TraceDirection, number> = {
-  downstream: 175,
-  upstream: 245,
-};
-
 interface Props {
   direction: TraceDirection;
   // Whether the waterway under the crosshairs can be traced
@@ -39,9 +33,6 @@ const TraceButton = ({ direction, traceable, active, onClick }: Props) => {
       aria-pressed={active}
       onClick={onClick}
       style={{
-        position: 'absolute',
-        right: 15,
-        bottom: BOTTOMS[direction],
         backgroundColor: 'white',
         color: active ? TRACE_COLORS[direction] : undefined,
       }}

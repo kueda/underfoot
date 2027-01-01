@@ -107,7 +107,6 @@ const CurrentLocationButton = ({ map }: Props) => {
       <Fab
         color="primary"
         aria-label="Current location"
-        style={{ position: 'absolute', right: 15, bottom: 105 }}
         onClick={() => {
           isTracking.current = true;
           if (position) {

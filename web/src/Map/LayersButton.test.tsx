@@ -2,34 +2,49 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const STORAGE_KEY = 'underfoot-structures';
+const ROADS_STORAGE_KEY = 'underfoot-roads';
 
 // The store reads what was stored when it loads, so load it anew for each test
 async function renderButton(tileLayers: string[]) {
   vi.resetModules();
-  const { default: StructuresButton } = await import('./StructuresButton');
-  render(<StructuresButton tileLayers={tileLayers} />);
+  const { default: LayersButton } = await import('./LayersButton');
+  render(<LayersButton mapType="rocks" tileLayers={tileLayers} />);
 }
 
 function openPanel() {
-  fireEvent.click(screen.getByRole('button', { name: 'Structures and legend' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Layers and legend' }));
 }
 
 function checked(name: string) {
   return screen.getByRole<HTMLInputElement>('checkbox', { name }).checked;
 }
 
-describe('StructuresButton', () => {
+describe('LayersButton', () => {
   beforeEach(() => localStorage.clear());
 
-  it('is hidden for packs without structures', async () => {
+  it('only has roads for packs without structures', async () => {
     await renderButton([]);
-    expect(screen.queryByRole('button')).toBeNull();
+    openPanel();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    expect(checked('Major highways')).toBe(true);
+    expect(checked('Other roads and bike paths')).toBe(true);
+    expect(checked('Trails')).toBe(true);
   });
 
   it('only offers what the pack has', async () => {
     await renderButton(['faults']);
     openPanel();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: 'Faults and folds' })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'Strike and dip' })).toBeNull();
+  });
+
+  it('remembers which roads were showing', async () => {
+    await renderButton([]);
+    openPanel();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Other roads and bike paths' }));
+    expect(checked('Other roads and bike paths')).toBe(false);
+    expect(JSON.parse(localStorage.getItem(ROADS_STORAGE_KEY) ?? ''))
+      .toEqual({ highways: true, roads: false, trails: true });
   });
 
   it('starts with faults showing and strike and dip hidden', async () => {

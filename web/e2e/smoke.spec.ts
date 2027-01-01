@@ -30,6 +30,8 @@ const DOWNSTREAM_RGB = [230, 0, 230];
 const UPSTREAM_RGB = [0, 158, 58];
 // The color mapStyles.ts gives natural waterways and waterbodies
 const WATER_RGB = [31, 120, 180];
+// The color mapStyles.ts gives roads on the rocks map
+const ROAD_RGB = [80, 80, 80];
 
 const MANIFEST = {
   packs: [
@@ -281,7 +283,7 @@ test('shows and hides faults and strike and dip', async ({ page }) => {
   // Faults start out showing and strike and dip doesn't
   await expect(header).toContainText('Reverse fault');
 
-  const button = page.getByRole('button', { name: 'Structures and legend' });
+  const button = page.getByRole('button', { name: 'Layers and legend' });
   await button.click();
   await page.getByRole('checkbox', { name: 'Strike and dip' }).click();
   await expect(header).toContainText(/Dips \d+° [NESW]+/);
@@ -294,8 +296,79 @@ test('shows and hides faults and strike and dip', async ({ page }) => {
   // Only the rocks map has them
   await page.getByRole('button', { name: 'open drawer' }).click();
   await page.getByRole('button', { name: 'Water', exact: true }).click();
-  await expect(button).toBeHidden();
+  await button.click();
+  await expect(page.getByRole('checkbox', { name: 'Trails' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Faults and folds' })).toBeHidden();
   expect(alerts).toEqual([]);
+});
+
+test('keeps buttons in one column unless the screen is too short', async ({ page }) => {
+  const { lat, lng } = PALO_SECO_CREEK;
+  await page.goto(`/#map=11/${lat}/${lng}&type=water`);
+  await downloadOaklandPack(page);
+  const names = ['Current location', 'Layers and legend', 'Trace downstream', 'Trace upstream'];
+  async function buttonBoxes() {
+    return Promise.all(names.map(async name => {
+      const box = await page.getByRole('button', { name }).boundingBox();
+      if (!box) throw new Error(`${name} is not on the page`);
+      return box;
+    }));
+  }
+  await expect(page.getByRole('button', { name: 'Trace upstream' })).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  await expect(async () => {
+    const boxes = await buttonBoxes();
+    expect(new Set(boxes.map(({ x }) => x)).size).toBe(1);
+    // Listed from the bottom up
+    expect(boxes.map(({ y }) => y)).toEqual(boxes.map(({ y }) => y).sort((a, b) => b - a));
+  }).toPass({ timeout: 5_000 });
+
+  await page.setViewportSize({ width: 667, height: 375 });
+  await expect(async () => {
+    const [location, layers, downstream, upstream] = await buttonBoxes();
+    expect(layers.x).toBe(location.x);
+    expect(upstream.x).toBe(downstream.x);
+    expect(downstream.x + downstream.width).toBeLessThan(location.x);
+    expect(downstream.y).toBe(location.y);
+  }).toPass({ timeout: 5_000 });
+});
+
+test('shows and hides roads', async ({ page }) => {
+  const { lat, lng } = STRUCTURES;
+  // Past the maxzoom of the road tiles, where MapLibre leaves roads out of tiles if they're all
+  // hidden, which shouldn't keep them from showing again
+  await page.goto(`/#map=15/${lat}/${lng}`);
+  await downloadOaklandPack(page);
+  let roadsBefore = 0;
+  await expect(async () => {
+    roadsBefore = await pixelCount(page, ROAD_RGB);
+    expect(roadsBefore).toBeGreaterThan(5000);
+  }).toPass({ timeout: 10_000 });
+
+  const button = page.getByRole('button', { name: 'Layers and legend' });
+  async function toggleAllRoads() {
+    await button.click();
+    for (const name of ['Major highways', 'Other roads and bike paths', 'Trails']) {
+      await page.getByRole('checkbox', { name }).click();
+    }
+    await page.keyboard.press('Escape');
+  }
+  await toggleAllRoads();
+  // A few pixels of other things, like the edges of letters, are the same color
+  await expect(async () => {
+    expect(await pixelCount(page, ROAD_RGB)).toBeLessThan(roadsBefore / 10);
+  }).toPass({ timeout: 10_000 });
+
+  // Load tiles without any roads showing
+  await page.goto(`/#map=15/${lat + 0.02}/${lng}`);
+  await expect(page.locator('.MapBottomSheetHeader')).not.toContainText('Reverse fault');
+  await page.goto(`/#map=15/${lat}/${lng}`);
+  await expect(page.locator('.MapBottomSheetHeader')).toContainText('Reverse fault');
+  await toggleAllRoads();
+  await expect(async () => {
+    expect(await pixelCount(page, ROAD_RGB)).toBeGreaterThan(roadsBefore * 0.9);
+  }).toPass({ timeout: 10_000 });
 });
 
 test('draws a profile along a line while offline', async ({ context, page }) => {
