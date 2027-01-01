@@ -53,6 +53,7 @@ describe('MapBottomSheet', () => {
         elevations: [100, 200],
         units: [{ id: 2, lithology: 'shale', start: 0, end: 2000 }],
         faults: [{ distance: 1000, properties: { type: 'thrust' } }],
+        dips: [],
       },
       units: { 2: { ...UNIT, id: 2, code: 'Ks', title: 'Some Shale', lithology: 'shale' } },
       position: 0.5,

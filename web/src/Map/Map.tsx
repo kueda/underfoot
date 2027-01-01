@@ -228,7 +228,7 @@ export default function UnderfootMap() {
       contours,
       rocks,
       // Without any, this would still have the last pack's that did
-      structures: structureGroups.includes('faults') ? protocol.get('structures') : undefined,
+      structures: structureGroups.length > 0 ? protocol.get('structures') : undefined,
     };
   });
   const tapLine = useRef<(tap: MapMouseEvent) => boolean>(() => false);

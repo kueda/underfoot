@@ -1,5 +1,5 @@
 import { VectorTile } from '@mapbox/vector-tile';
-import { memoize } from 'lodash';
+import { memoize, range } from 'lodash';
 import { PbfReader } from 'pbf';
 import type { PMTiles } from 'pmtiles';
 
@@ -8,6 +8,7 @@ import {
   type Segment,
   type WorldPoint,
   lineLength,
+  metersToWorld,
   segmentsOf,
   toWorld,
 } from './line';
@@ -21,7 +22,7 @@ export interface TileSource {
 export interface TileFeature {
   properties: Record<string, string | number | boolean>;
   // The feature's lines, or the rings of its polygons, in the direction they
-  // were drawn
+  // were drawn. A point is a line with just that.
   lines: WorldPoint[][];
   min: WorldPoint;
   max: WorldPoint;
@@ -125,6 +126,33 @@ export async function readAlong(
       features: await readTileOnce(x, y),
     }));
   }));
+}
+
+// Reads a layer from the most detailed tiles within some meters of a segment.
+// Points are only in the tile they belong to, but anything else can be repeated.
+export async function readAround(
+  source: TileSource,
+  layerName: string,
+  segment: Segment,
+  meters: number,
+): Promise<TileFeature[]> {
+  const { maxZoom } = await source.getHeader();
+  const [a, b] = segment.map(toWorld);
+  const room = metersToWorld(meters, segment[0][1]);
+  const tilesOver = (p: number, q: number) => range(
+    Math.floor((Math.min(p, q) - room) * 2 ** maxZoom),
+    Math.floor((Math.max(p, q) + room) * 2 ** maxZoom) + 1,
+  );
+  const tiles = await Promise.all(tilesOver(a.x, b.x).flatMap(x => (
+    tilesOver(a.y, b.y).map(async y => {
+      const features = await readTile(source, layerName, maxZoom, x, y);
+      return features.filter(({ lines: [[first, ...rest]] }) => (
+        rest.length > 0
+        || (Math.floor(first.x * 2 ** maxZoom) === x && Math.floor(first.y * 2 ** maxZoom) === y)
+      ));
+    })
+  )));
+  return tiles.flat();
 }
 
 // Where a feature crosses a segment, as fractions of the way along it, including

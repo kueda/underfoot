@@ -49,6 +49,12 @@ export function toLngLat({ x, y }: WorldPoint): LngLat {
   ];
 }
 
+// How far some meters on the ground are at a latitude, as a fraction of the width
+// of the world
+export function metersToWorld(meters: number, latitude: number) {
+  return meters / EARTH_CIRCUMFERENCE / Math.cos(latitude * Math.PI / 180);
+}
+
 export function segmentsOf(line: ProfileLine): Segment[] {
   return line.slice(1).map((end, i) => [line[i], end]);
 }

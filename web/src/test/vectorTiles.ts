@@ -5,7 +5,7 @@ import { type LngLat, toWorld } from '../Map/profile/line';
 import type { TileSource } from '../Map/profile/tiles';
 
 const EXTENT = 4096;
-const GEOMETRY_TYPES = { line: 2, polygon: 3 };
+const GEOMETRY_TYPES = { point: 1, line: 2, polygon: 3 };
 
 export interface TestFeature {
   type: keyof typeof GEOMETRY_TYPES;
@@ -74,7 +74,8 @@ function encodeTile(
           feature.writeVarint(GEOMETRY_TYPES[type]);
           feature.writePackedVarint(4, [
             command(1, 1), ...deltas[0],
-            command(2, deltas.length - 1), ...deltas.slice(1).flat(),
+            ...(type === 'point' ? [] : [command(2, deltas.length - 1)]),
+            ...deltas.slice(1).flat(),
             ...(type === 'polygon' ? [command(7, 1)] : []),
           ]);
         }, null);

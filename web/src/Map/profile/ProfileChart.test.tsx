@@ -16,6 +16,7 @@ const PROFILE: Profile = {
     { distance: 300, properties: { certainty: 'certain' } },
     { distance: 700, properties: { certainty: 'concealed' } },
   ],
+  dips: [],
 };
 const WIDTH = 540;
 
@@ -68,6 +69,60 @@ describe('ProfileChart', () => {
     expect(slider.querySelectorAll('.fault.concealed')).toHaveLength(1);
     expect(screen.getByText('Fault')).toBeTruthy();
     expect(screen.getByText('Concealed fault')).toBeTruthy();
+  });
+
+  describe('dips', () => {
+    const FLAT = { ...PROFILE, elevations: [100, 100] };
+
+    function ticks(profile: Profile) {
+      return Array.from(renderChart(profile).slider.querySelectorAll('.dip')).map(tick => {
+        const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(name => Number(tick.getAttribute(name)));
+        return { x: x1, right: x2 - x1, down: y2 - y1 };
+      });
+    }
+
+    it('draws them from the surface down the slope of the layers', () => {
+      const [toEnd, toStart] = ticks({
+        ...FLAT,
+        dips: [
+          { distance: 200, offset: 0, angle: -Math.PI / 4 },
+          { distance: 800, offset: 0, angle: Math.PI / 6 },
+        ],
+      });
+      expect(toEnd.right).toBeGreaterThan(0);
+      expect(toEnd.down).toBeCloseTo(toEnd.right);
+      expect(toStart.right).toBeLessThan(0);
+      expect(toStart.down).toBeCloseTo(-toStart.right * Math.tan(Math.PI / 6));
+      expect(screen.getByText('Slope of layers, measured nearby')).toBeTruthy();
+    });
+
+    it('draws the other way into a hill that is steeper than the layers', () => {
+      const [tick] = ticks({
+        ...PROFILE,
+        elevations: [500, 0],
+        dips: [{ distance: 500, offset: 0, angle: -Math.PI / 18 }],
+      });
+      expect(tick.right).toBeLessThan(0);
+      expect(tick.down).toBeLessThan(0);
+    });
+
+    it('only draws the closest to the line where there is not enough room', () => {
+      const drawn = ticks({
+        ...FLAT,
+        dips: [
+          { distance: 499, offset: 300, angle: -1 },
+          { distance: 500, offset: 100, angle: 1 },
+          { distance: 501, offset: 200, angle: -1 },
+          { distance: 600, offset: 400, angle: -1 },
+        ],
+      });
+      expect(drawn.map(({ right }) => Math.sign(right))).toEqual([-1, 1]);
+    });
+
+    it('does not explain them when there are none', () => {
+      renderChart();
+      expect(screen.queryByText('Slope of layers, measured nearby')).toBeNull();
+    });
   });
 
   it('only explains the symbols it shows', () => {

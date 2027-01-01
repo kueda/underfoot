@@ -1,6 +1,7 @@
 import { minBy, uniqBy } from 'lodash';
 
-import { type ProfileLine, lineLength } from './line';
+import { type ProfileDip, readDips } from './dips';
+import { type ProfileLine, lineLength, segmentsOf } from './line';
 import { readElevations } from './terrain';
 import { type TileAlongLine, type TileSource, crossings, readAlong } from './tiles';
 
@@ -26,12 +27,15 @@ export interface Profile {
   // In order. There are gaps where nothing's mapped, like the sea.
   units: ProfileUnit[];
   faults: ProfileFault[];
+  // None for lines with bends, since how steep layers look would change at each
+  // one
+  dips: ProfileDip[];
 }
 
 export interface ProfileSources {
   contours: TileSource;
   rocks: TileSource;
-  // Only some packs have faults
+  // Only some packs have faults or dips
   structures?: TileSource;
 }
 
@@ -92,10 +96,12 @@ export async function readProfile(
   { contours, rocks, structures }: ProfileSources,
   line: ProfileLine,
 ): Promise<Profile> {
-  const [elevationOf, unitTiles, faultTiles] = await Promise.all([
+  const segments = segmentsOf(line);
+  const [elevationOf, unitTiles, faultTiles, dips] = await Promise.all([
     readElevations(contours, line),
     readAlong(rocks, 'rock_units', line),
     structures ? readAlong(structures, 'faults', line) : [],
+    structures && segments.length === 1 ? readDips(structures, segments[0]) : [],
   ]);
   const length = lineLength(line);
   return {
@@ -106,6 +112,7 @@ export async function readProfile(
     ),
     units: unitsFrom(unitTiles),
     faults: faultsFrom(faultTiles),
+    dips,
   };
 }
 
