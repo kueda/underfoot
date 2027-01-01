@@ -5,7 +5,14 @@ import fiona
 import pytest
 
 from sources.util.rocks import structures
-from sources.util.rocks.structures import dip_from_pttype, fault_from_ltype, fold_from_ltype
+from sources.util.rocks.structures import (
+    dip_from_pttype,
+    dips_from_file,
+    fault_from_ltype,
+    faults_from_file,
+    fold_from_ltype,
+    folds_from_file,
+)
 
 
 @pytest.mark.parametrize("ltype, fault_type, slip, certainty, queried", [
@@ -21,6 +28,12 @@ from sources.util.rocks.structures import dip_from_pttype, fault_from_ltype, fol
     ("thrust fault, uncertain", "thrust", None, "inferred", False),
     ("thurst fault, inferred", "thrust", None, "inferred", False),
     ("fault, active", None, None, None, False),
+    ("fault_reverse_concealed", "reverse", None, "concealed", False),
+    ("fault_strike-slip_certain", "strike-slip", None, "certain", False),
+    ("right-lateral strike-slip fault-approximately located",
+     "strike-slip", "right-lateral", "approximate", False),
+    # Some sources don't call these faults
+    ("detachment, approx. located", None, None, "approximate", False),
 ])
 def test_fault_from_ltype(ltype, fault_type, slip, certainty, queried):
     fault = fault_from_ltype(ltype)
@@ -31,7 +44,9 @@ def test_fault_from_ltype(ltype, fault_type, slip, certainty, queried):
 
 
 @pytest.mark.parametrize("ltype", [
-    None, "", "contact, certain", "map boundary,", "f.a., syncline, certain"])
+    None, "", "contact, certain", "map boundary,", "f.a., syncline, certain",
+    # These are where the ground was offset, not the fault
+    "fault_scarp", "landslide scarp"])
 def test_fault_from_ltype_ignores_other_lines(ltype):
     assert fault_from_ltype(ltype) is None
 
@@ -82,6 +97,8 @@ def test_fold_from_ltype_ignores_other_lines():
     ("ot bedding estimated from afar", "bedding", True, True),
     ("joint", "joint", False, False),
     ("vert foliation and bedding", "bedding and foliation", False, False),
+    ("bedding_overturned", "bedding", True, False),
+    ("foliation_metamorphic", "foliation", False, False),
     ("", None, False, False),
 ])
 def test_dip_from_pttype(pttype, dip_type, overturned, approximate):
@@ -109,7 +126,8 @@ def test_dip_from_pttype_ignores_points_that_are_not_layers(pttype):
     assert dip_from_pttype(pttype, 120, 45) is None
 
 
-@pytest.mark.parametrize("pttype", ["flat bedding", "horz bedding", "horz joint"])
+@pytest.mark.parametrize("pttype", [
+    "flat bedding", "horz bedding", "horz joint", "bedding_horizontal"])
 def test_dip_from_pttype_keeps_horizontal_layers(pttype):
     assert dip_from_pttype(pttype, 120, 0)["dip"] == 0
 
@@ -189,3 +207,54 @@ def test_process_alacarte_structures_ignores_placeholder_dips(written):
 def test_process_alacarte_structures_fails_if_files_are_missing(written):
     with pytest.raises(ValueError, match="missing.e00"):
         written(structures_path="missing.e00")
+
+
+def test_faults_from_file(tmp_path):
+    path = tmp_path / "lines.shp"
+    line = [(0.0, 0.0), (1.0, 1.0)]
+    write_shapefile(path, "LineString", [
+        ({"DESCR": "thrust fault, certain"}, line), ({"DESCR": "contact, certain"}, line)])
+    faults = faults_from_file(path, label="DESCR", upper_plate_side="left")
+    assert [fault["properties"]["dip_side"] for fault in faults] == ["left"]
+    assert faults[0]["geometry"] == {"type": "LineString", "coordinates": line}
+
+
+def test_folds_from_file(tmp_path):
+    path = tmp_path / "folds.shp"
+    line = [(0.0, 0.0), (1.0, 1.0)]
+    write_shapefile(path, "LineString", [({"DESCR": "syncline, concealed"}, line)])
+    folds = folds_from_file(path, label="DESCR")
+    assert [fold["properties"]["certainty"] for fold in folds] == ["concealed"]
+
+
+def test_dips_from_file(tmp_path):
+    path = tmp_path / "points.shp"
+    write_shapefile(path, "Point", [
+        ({"Type": kind, "AZIMUTH": 120, "DIP": 30}, (0.0, 0.0))
+        for kind in ("bedding", "flow banding", "dike")])
+    dips = dips_from_file(
+        path, label="Type", strike="AZIMUTH", pttypes={"flow banding": "foliation"})
+    assert [(dip["properties"]["type"], dip["properties"]["strike"]) for dip in dips] == [
+        ("bedding", 120), ("foliation", 120)]
+
+
+def test_faults_from_file_reads_layers_of_geodatabases(tmp_path):
+    path = tmp_path / "structures.gpkg"
+    parts = [[(0.0, 0.0), (1.0, 1.0)], [(2.0, 2.0), (3.0, 3.0)]]
+    for layer, label in (("Contacts", "contact"), ("Faults", "fault")):
+        schema = {"geometry": "MultiLineString", "properties": {"LTYPE": "str"}}
+        with fiona.open(path, "w", "GPKG", schema, layer=layer) as gpkg:
+            gpkg.write({
+                "type": "Feature",
+                "properties": {"LTYPE": label},
+                "geometry": {"type": "MultiLineString", "coordinates": parts},
+            })
+    faults = faults_from_file(path, layer="Faults")
+    # The web app expects each feature to be a single line
+    assert [fault["geometry"]["type"] for fault in faults] == ["LineString", "LineString"]
+    assert [fault["geometry"]["coordinates"] for fault in faults] == parts
+
+
+def test_faults_from_file_fails_if_the_file_is_missing(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        faults_from_file(tmp_path / "missing.shp")
