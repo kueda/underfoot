@@ -11,6 +11,12 @@ import time
 
 import util
 from util import rocks
+from util.rocks.structures import (
+    dips_from_file,
+    fault_from_ltype,
+    features_from_file,
+    write_structures,
+)
 
 work_path = util.make_work_dir(os.path.realpath(__file__))
 os.chdir(work_path)
@@ -161,6 +167,17 @@ def copy_citation():
         json.dump(data, outfile)
 
 
+def fault_from_properties(props):
+    """Attributes of a fault, from fields with terms like "strike-slip, left-lateral, oblique;
+    transtensional" for the type, and "not observable; approximate" for the location"""
+    terms = (props["GeneticClassificationTerms"] or "").strip()
+    location = props["ObservabilityLocatability"].replace("well-located", "certain")
+    queried = "queried" if "?" in f"{props['GeologicFeature']}{terms}" else ""
+    if " or " in terms:
+        terms = ""
+    return fault_from_ltype(f"{terms} fault, {location}, {queried}")
+
+
 # download https://pubs.usgs.gov/of/2015/1175/ofr20151175_geodatabase.zip
 gdb_path = get_archive(
     "https://pubs.usgs.gov/of/2015/1175/ofr20151175_geodatabase.zip"
@@ -183,3 +200,15 @@ rocks.join_polygons_and_metadata(
 )
 
 copy_citation()
+
+# There's no published map to check which side of thrust faults was pushed up
+write_structures(
+    "faults", features_from_file(gdb_path, fault_from_properties, layer="Faults"), SRS)
+# Strike follows the right-hand rule. The DipAzimuth field is always 90 degrees clockwise from
+# it.
+write_structures(
+    "dips",
+    dips_from_file(
+        gdb_path, label="FeatureType", strike="Strike", dip="Dip", layer="StructurePoints"),
+    SRS
+)

@@ -69,8 +69,9 @@ def fault_from_ltype(
 ):
     """Attributes of a fault from the label of a line in an ALACARTE coverage, e.g. "s.s.
     fault, r.l., approx. located", or None if the line isn't a fault"""
-    ltype = (ltype or "").lower().replace("thurst", "thrust")
-    if not re.search(r"\b(fault|thrust)\b", ltype):
+    # Some sources have underscores instead of spaces
+    ltype = (ltype or "").lower().replace("thurst", "thrust").replace("_", " ")
+    if not re.search(r"\b(fault|thrust|detachment)\b", ltype) or "scarp" in ltype:
         return None
     fault_type = None
     slip = None
@@ -116,7 +117,7 @@ def dip_from_pttype(pttype, strike, dip):
     overturned"""
     if strike is None or dip is None or not 0 <= dip <= 90 or not 0 <= strike <= 360:
         return None
-    pttype = (pttype or "").strip().lower()
+    pttype = (pttype or "").strip().lower().replace("_", " ")
     types = [name for name in ("bedding", "foliation", "joint") if name in pttype]
     if pttype and not types:
         return None
@@ -133,31 +134,62 @@ def dip_from_pttype(pttype, strike, dip):
     }
 
 
-def _records(shapefile_path):
-    """Attributes and geometries of the features in a shapefile, if it exists"""
-    if not os.path.isfile(shapefile_path):
-        return
-    with fiona.open(shapefile_path) as shapefile:
-        for record in shapefile:
-            if record["geometry"]:
-                yield record["properties"], record["geometry"]
-
-
-def _features(records, attributes_for):
-    """GeoJSON features for the records attributes_for returns attributes for"""
+def features_from_file(path, attributes_for, layer=None):
+    """GeoJSON features for the features in a file, like a shapefile, that attributes_for
+    returns attributes for, given their properties. Files with more than one layer, like
+    geodatabases, need the name of one"""
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"No file at {path}")
     features = []
-    for properties, geometry in records:
-        attributes = attributes_for(properties)
-        if attributes:
-            features.append({
-                "type": "Feature",
-                "properties": attributes,
-                "geometry": {
-                    "type": geometry["type"],
-                    "coordinates": geometry["coordinates"],
-                },
-            })
+    with fiona.open(path, layer=layer) as records:
+        for record in records:
+            geometry = record["geometry"]
+            attributes = geometry and attributes_for(record["properties"])
+            if not attributes:
+                continue
+            is_multi = geometry["type"].startswith("Multi")
+            for coordinates in geometry["coordinates"] if is_multi else [geometry["coordinates"]]:
+                features.append({
+                    "type": "Feature",
+                    "properties": attributes,
+                    "geometry": {
+                        "type": geometry["type"].removeprefix("Multi"),
+                        "coordinates": coordinates,
+                    },
+                })
     return features
+
+
+def faults_from_file(path, *, label="LTYPE", layer=None, **kwargs):
+    """GeoJSON features for the faults in a file of lines with labels like ALACARTE's in the
+    label field. Takes the same keyword arguments as fault_from_ltype"""
+    return features_from_file(
+        path, lambda props: fault_from_ltype(props.get(label), **kwargs), layer)
+
+
+def folds_from_file(path, *, label="LTYPE", layer=None):
+    """GeoJSON features for the folds in a file of lines with labels like ALACARTE's in the
+    label field"""
+    return features_from_file(path, lambda props: fold_from_ltype(props.get(label)), layer)
+
+
+def dips_from_file(
+    path, *, label="PTTYPE", strike="STRIKE", dip="DIP", pttypes=None, unknown_dip=None, layer=None
+):
+    """GeoJSON features for the measurements in a file of points. label, strike, and dip are
+    the names of fields. See process_alacarte_structures for what to check first, and for
+    pttypes and unknown_dip"""
+    pttypes = pttypes or {}
+
+    def attributes_for(props):
+        pttype = (props.get(label) or "").strip()
+        return dip_from_pttype(
+            pttypes.get(pttype, pttype),
+            props.get(strike),
+            None if props.get(dip) == unknown_dip else props.get(dip)
+        )
+
+    return features_from_file(path, attributes_for, layer)
 
 
 def write_structures(name, features, srs):
@@ -175,19 +207,6 @@ def write_structures(name, features, srs):
     # Reproject with the same command process_usgs_source uses, so a fault between two
     # units lands right on the border between them
     call_cmd(["ogr2ogr", "-s_srs", srs, "-t_srs", SRS, path, unprojected_path])
-
-
-def features_from_shapefile(path, attributes_for):
-    """GeoJSON features for the features in a shapefile that attributes_for returns
-    attributes for, given their properties"""
-    return _features(_records(path), attributes_for)
-
-
-def faults_from_shapefile(path, **kwargs):
-    """GeoJSON features for the faults in a shapefile of lines with ALACARTE labels. Takes the
-    same keyword arguments as fault_from_ltype"""
-    return features_from_shapefile(
-        path, lambda props: fault_from_ltype(props.get("LTYPE"), **kwargs))
 
 
 def _extract_e00s(pattern, uncompress):
@@ -248,32 +267,23 @@ def process_alacarte_structures(
       uncompress_e00 (optional): Whether the e00 files are compressed
     """
     os.chdir(make_work_dir(base_path))
-    pttypes = pttypes or {}
     faults = []
     folds = []
     dips = []
     for path in _extract_e00s(lines_path, uncompress_e00):
-        faults += faults_from_shapefile(
+        faults += faults_from_file(
             os.path.join(path, "ARC.shp"),
             upper_plate_side=upper_plate_side,
             upper_plate_types=upper_plate_types
         )
-
-    def dip_from_properties(props):
-        pttype = (props.get("PTTYPE") or "").strip()
-        dip = props.get("DIP")
-        return dip_from_pttype(
-            pttypes.get(pttype, pttype),
-            props.get("STRIKE"),
-            None if dip == unknown_dip else dip
-        )
-
     for path in _extract_e00s(structures_path, uncompress_e00):
-        folds += _features(
-            _records(os.path.join(path, "ARC.shp")),
-            lambda props: fold_from_ltype(props.get("LTYPE"))
-        )
-        dips += _features(_records(os.path.join(path, "LAB.shp")), dip_from_properties)
+        # Some sources only have one or the other
+        arcs_path = os.path.join(path, "ARC.shp")
+        points_path = os.path.join(path, "LAB.shp")
+        if os.path.isfile(arcs_path):
+            folds += folds_from_file(arcs_path)
+        if os.path.isfile(points_path):
+            dips += dips_from_file(points_path, pttypes=pttypes, unknown_dip=unknown_dip)
     write_structures("faults", faults, srs)
     write_structures("folds", folds, srs)
     write_structures("dips", dips, srs)

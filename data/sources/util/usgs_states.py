@@ -28,7 +28,7 @@ from .rocks import (
     span_from_lithology,
     span_from_text
 )
-from .rocks.structures import features_from_shapefile, write_structures
+from .rocks.structures import features_from_file, write_structures
 
 SRS = "+proj=longlat +datum=NAD27 +no_defs"
 
@@ -214,9 +214,9 @@ def process_faults(states, base_url):
             continue
         path = download_faults(state, base_url)
         upper_plate_on_right = state not in STATES_WITH_INCONSISTENT_UPPER_PLATES
-        faults += features_from_shapefile(
+        faults += features_from_file(
             path, partial(_fault_from_properties, upper_plate_on_right=upper_plate_on_right))
-        folds += features_from_shapefile(
+        folds += features_from_file(
             path, lambda props: fold_from_arc_code(props["ARC_CODE"]))
     write_structures("faults", faults, SRS)
     write_structures("folds", folds, SRS)
