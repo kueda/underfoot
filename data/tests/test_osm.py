@@ -1,5 +1,9 @@
 """Tests for osm.py helpers that need neither a database nor imposm."""
 
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
 import osmium
 import pytest
 
@@ -192,6 +196,46 @@ def test_fetch_data_returns_the_file_for_a_single_url(tmp_path, monkeypatch):
     monkeypatch.setattr(osm.util, "download_file", fake_download(downloads, NODE_VERSIONS))
     assert osm.fetch_data(URLS[0]) == "a-latest.osm.pbf"
     assert downloads == URLS[:1]
+
+
+def test_fetch_data_retries_stalled_downloads(tmp_path, monkeypatch):
+    body = b"x" * 1000
+    requests = []
+
+    class StallsOnce(BaseHTTPRequestHandler):
+        """Stops halfway through the first response"""
+        def do_GET(self):  # pylint: disable=invalid-name
+            requests.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body[:500])
+            self.wfile.flush()
+            if len(requests) == 1:
+                time.sleep(10)
+            self.wfile.write(body[500:])
+
+        def log_message(self, *_args):  # pylint: disable=arguments-differ
+            pass
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(osm, "STALLED_DOWNLOAD_SECONDS", 1)
+    with ThreadingHTTPServer(("127.0.0.1", 0), StallsOnce) as server:
+        server.daemon_threads = True
+        Thread(target=server.serve_forever, daemon=True).start()
+        path = osm.fetch_data(f"http://127.0.0.1:{server.server_port}/a.osm.pbf")
+        server.shutdown()
+    assert len(requests) == 2
+    assert (tmp_path / path).read_bytes() == body
+
+
+def test_fetch_data_does_not_limit_how_long_downloads_take(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    all_args = []
+    monkeypatch.setattr(
+        osm.util, "download_file", lambda *_args, curl_args: all_args.extend(curl_args))
+    osm.fetch_data(URLS[0])
+    assert "--max-time" not in all_args
 
 
 def test_fetch_data_merges_a_list_of_urls_into_one_pbf(tmp_path, monkeypatch):

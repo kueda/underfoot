@@ -79,6 +79,13 @@ def fetch_merged_data(urls, clean=False):
     return filename
 
 
+# Give up on a download and try again if it's slower than this many bytes per second for this
+# long. There's no limit on the whole download, because retries start over, and extracts of over
+# a gigabyte can take most of an hour when Geofabrik is busy.
+STALLED_DOWNLOAD_SPEED = 10_000
+STALLED_DOWNLOAD_SECONDS = 60
+
+
 def fetch_data(url, clean=False):
     """Fetch data from URL, or from a list of URLs of extracts to merge"""
     if isinstance(url, list):
@@ -87,8 +94,10 @@ def fetch_data(url, clean=False):
     if os.path.isfile(filename) and not clean:
         pass
     else:
-        fifteen_mins = 15.0 * 60
-        util.download_file(url, filename, curl_args=["--max-time", str(fifteen_mins)])
+        util.download_file(url, filename, curl_args=[
+            "--speed-limit", str(STALLED_DOWNLOAD_SPEED),
+            "--speed-time", str(STALLED_DOWNLOAD_SECONDS),
+        ])
     return filename
 
 
