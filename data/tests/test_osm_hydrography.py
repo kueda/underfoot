@@ -1,9 +1,13 @@
 """Tests for taking hydrography (waterways, their flow, and waterbodies) from
 OpenStreetMap alone."""
 
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 import duckdb
 import osmium
 import pytest
+import requests
 from shapely.geometry import Point, Polygon, box as shapely_box
 
 import osm_hydrography
@@ -495,23 +499,60 @@ def test_read_osm_sea_takes_out_islands_overtures_ocean_covers(tmp_path):
     assert sea["geom"].equals(expected)
 
 
-def test_overture_base_path_is_in_the_latest_release(monkeypatch):
-    """Overture only keeps a few months of releases"""
-    class Response:
-        def raise_for_status(self):
+@pytest.fixture(name="overture_catalog")
+def fixture_overture_catalog(monkeypatch):
+    """Serves Overture's catalog locally. Returns a list of statuses to answer the next
+    requests with, before it starts answering with the catalog."""
+    statuses = []
+
+    class Handler(BaseHTTPRequestHandler):
+        """Answers with the next status, or the catalog when there are none left"""
+        def do_GET(self):  # pylint: disable=invalid-name
+            status = statuses.pop(0) if statuses else 200
+            body = b'{"latest": "2026-10-21.0"}' if status == 200 else b""
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):  # pylint: disable=arguments-differ
             pass
 
-        def json(self):
-            return {"latest": "2026-10-21.0"}
-
-    requested = []
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     monkeypatch.setattr(
-        osm_hydrography.requests, "get",
-        lambda url, **kwargs: requested.append(url) or Response())
+        osm_hydrography, "OVERTURE_CATALOG_URL",
+        f"http://127.0.0.1:{server.server_port}/catalog.json")
+    monkeypatch.setattr(
+        osm_hydrography, "OVERTURE_CATALOG_RETRY",
+        osm_hydrography.OVERTURE_CATALOG_RETRY.new(backoff_factor=0, backoff_jitter=0))
+    yield statuses
+    server.shutdown()
+    server.server_close()
+
+
+def test_overture_base_path_is_in_the_latest_release(overture_catalog):
+    """Overture only keeps a few months of releases"""
+    assert not overture_catalog
+    assert osm_hydrography.overture_base_path() == \
+        "s3://overturemaps-us-west-2/release/2026-10-21.0/theme=base"
+
+
+def test_overture_base_path_tries_again_when_rate_limited(overture_catalog):
+    """Water failed to build for us-sc, us-sd, us-wa, and us-wy when the catalog answered
+    with 429 Too Many Requests while every pack was being built"""
+    overture_catalog.extend([429, 429, 503])
 
     assert osm_hydrography.overture_base_path() == \
         "s3://overturemaps-us-west-2/release/2026-10-21.0/theme=base"
-    assert requested == [osm_hydrography.OVERTURE_CATALOG_URL]
+
+
+def test_overture_base_path_gives_up_eventually(overture_catalog):
+    overture_catalog.extend([429] * 50)
+
+    with pytest.raises(requests.exceptions.RequestException):
+        osm_hydrography.overture_base_path()
 
 
 def test_apply_osm_waterbodies_adds_water_areas_and_sea_where_the_ways_were_read(monkeypatch):
