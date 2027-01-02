@@ -20,7 +20,15 @@ def line(**props):
     ({"type": "Normal", "quality": "concealed"}, "normal", None, "concealed", False),
     ({"type": "Right-Lateral", "quality": None}, None, "right-lateral", None, False),
     ({"notes": "dex"}, None, "right-lateral", "certain", False),
-    ({"contact": "detachment"}, None, None, "certain", False),
+    ({"notes": "dex?"}, None, None, "certain", False),
+    ({"type": "Normal", "notes": "dextral oblique normal"},
+     "normal", "right-lateral", "certain", False),
+    ({"type": "Normal", "notes": "sinistral"}, "normal", "left-lateral", "certain", False),
+    ({"type": "Normal", "notes": "norm+sin"}, "normal", "left-lateral", "certain", False),
+    ({"type": "Sinistral"}, None, "left-lateral", "certain", False),
+    ({"type": "sinistral-strike-slip"}, "strike-slip", "left-lateral", "certain", False),
+    ({"contact": "detachment"}, "normal", None, "certain", False),
+    ({"type": "detachment"}, "normal", None, "certain", False),
     # Some faults have something about the contact instead
     ({"type": "Unconformable"}, None, None, "certain", False),
 ])
@@ -46,6 +54,13 @@ def test_fault_from_properties_ignores_other_lines():
 ])
 def test_fold_from_properties(contact, kind, fold_type):
     assert fold_from_properties(line(contact=contact, type=kind))["type"] == fold_type
+
+
+@pytest.mark.parametrize("quality, certainty", [
+    ("known", "certain"), ("approximate(?)", "approximate"), (None, None)])
+def test_fold_from_properties_certainty(quality, certainty):
+    fold = fold_from_properties(line(contact="fold trace", type="syncline", quality=quality))
+    assert fold["certainty"] == certainty
 
 
 def test_fold_from_properties_ignores_other_lines():

@@ -1,6 +1,8 @@
 """Structures in the geologic maps of the Panamint Range and nearby by Joseph E. Andrew, which
 all have the same fields"""
 
+import re
+
 from .structures import (
     dip_from_pttype,
     fault_from_ltype,
@@ -10,18 +12,36 @@ from .structures import (
 )
 
 
+def certainty_label(props):
+    """quality, which is like "approximate(?)", in the words that fault_from_ltype and
+    fold_from_ltype look for"""
+    return (props["quality"] or "").replace("known", "certain").replace("(?)", " queried")
+
+
+def slip_label(props):
+    """Which way a fault slipped sideways, in the words that fault_from_ltype looks for. Some
+    lines say so in type and others in notes, e.g. "sinistral-strike-slip", "dextral oblique
+    normal", or just "dex". Ignores "dex?" because there's no way to show it's a guess"""
+    text = f"{props['type'] or ''} {props['notes'] or ''}".lower()
+    if re.search(r"\bdex(tral)?\b(?!\?)", text):
+        return "right-lateral"
+    if re.search(r"\bsin(istral)?\b(?!\?)", text):
+        return "left-lateral"
+    return ""
+
+
 def fault_from_properties(props):
     """Attributes of a fault from the properties of a line, or None if it isn't a fault"""
     if props["contact"] not in ("fault", "detachment"):
         return None
     # type has the type of fault, unless it has something about a contact instead, which
-    # fault_from_ltype ignores. quality is like "approximate(?)"
-    quality = (props["quality"] or "").replace("known", "certain").replace("(?)", " queried")
-    slip = "right-lateral" if props["notes"] == "dex" else ""
+    # fault_from_ltype ignores. Detachments are normal faults at a low angle, like in
+    # usgs_states.py
+    kind = f"{props['type'] or ''} {props['contact']}".replace("detachment", "normal detachment")
     # There are no triangles, because the published maps weren't available to compare with.
     # Nearby measurements of faults suggest thrusts dip to the left of most lines, but only 71
     # of the 89 that are parallel to one do
-    return fault_from_ltype(f"{props['type'] or ''} {slip} fault, {quality}")
+    return fault_from_ltype(f"{kind}, {slip_label(props)}, {certainty_label(props)}")
 
 
 def fold_from_properties(props):
@@ -29,7 +49,7 @@ def fold_from_properties(props):
     if props["contact"] not in ("fold trace", "fold axis"):
         return None
     label = (props["type"] or "").replace("antiform", "anticline").replace("synform", "syncline")
-    return fold_from_ltype(f"{label}, {props['quality'] or ''}")
+    return fold_from_ltype(f"{label}, {certainty_label(props)}")
 
 
 def dip_from_properties(props):

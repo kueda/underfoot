@@ -89,6 +89,8 @@ def run():
             pttypes={
                 "cleavage parallel to bedding": "bedding",
                 "cleavage parallel to bedding, with tops": "bedding",
+                "cleavage": "foliation",
+                "cleavage, vertical": "foliation",
             }
         ),
         SRS
