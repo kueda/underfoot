@@ -375,9 +375,13 @@ def find_tiger_water_sources(geojson_path):
     return [f"tiger_water_{feature.properties['GEOID']}" for feature in intersecting_features]
 
 
-def find_water_sources(geojson_path):
-    """Finds relevant water sources given a GeoJSON boundary"""
-    return find_nhd_hu4_sources(geojson_path) + find_tiger_water_sources(geojson_path)
+def find_water_sources(geojson_path, osm_hydrography=False):
+    """Finds relevant water sources given a GeoJSON boundary. With osm_hydrography, leaves
+    out TIGER, which only has waterbodies, since the pack takes those from OSM"""
+    sources = find_nhd_hu4_sources(geojson_path)
+    if not osm_hydrography:
+        sources += find_tiger_water_sources(geojson_path)
+    return sources
 
 
 if __name__ == "__main__":
@@ -425,7 +429,7 @@ if __name__ == "__main__":
         action="store_true",
         help="Take hydrography (waterways, their flow, and waterbodies) from OSM instead of "
              "the water sources, which still provide watersheds, for places OSM maps water "
-             "well")
+             "well. Leaves out TIGER water sources, which have no watersheds")
     parser.add_argument(
         "--rock-maxzoom",
         type=int,
@@ -482,7 +486,7 @@ if __name__ == "__main__":
         data["osm"] = args.osm[0] if len(args.osm) == 1 else args.osm
     else:
         data["osm"] = choose_osm_url(geojson_path, interactive=args.interactive)
-    data["water"] = find_water_sources(geojson_path)
+    data["water"] = find_water_sources(geojson_path, osm_hydrography=args.osm_hydrography)
     if args.osm_hydrography:
         data["hydrography"] = "osm"
     if args.rock_maxzoom:

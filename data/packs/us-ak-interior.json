@@ -17,19 +17,7 @@
         "top": 68.51990369242047
     },
     "osm": "https://download.geofabrik.de/north-america/us/alaska-latest.osm.pbf",
-    "water": [
-        "tiger_water_02290",
-        "tiger_water_02180",
-        "tiger_water_02185",
-        "tiger_water_02170",
-        "tiger_water_02066",
-        "tiger_water_02188",
-        "tiger_water_02240",
-        "tiger_water_02090",
-        "tiger_water_02050",
-        "tiger_water_02158",
-        "tiger_water_02068"
-    ],
+    "water": [],
     "hydrography": "osm",
     "rock_maxzoom": 10,
     "zoom": 11

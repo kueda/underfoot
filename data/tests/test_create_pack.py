@@ -230,6 +230,16 @@ def test_create_pack_can_take_hydrography_from_osm(tmp_path):
     assert pack["hydrography"] == "osm"
 
 
+def test_create_pack_leaves_tiger_out_of_packs_with_hydrography_from_osm(tmp_path):
+    """TIGER only has waterbodies, which these packs take from OSM, so they would
+    process and cite TIGER sources for nothing"""
+    set_up_create_pack(tmp_path)
+
+    pack = run_create_pack(tmp_path, "--osm-hydrography")
+
+    assert pack["water"] == ["nhdplus_h_1801_hu4", "nhdplus_h_1802_hu4"]
+
+
 def test_create_pack_can_lower_the_rock_maxzoom(tmp_path):
     set_up_create_pack(tmp_path)
 

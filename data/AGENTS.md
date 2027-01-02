@@ -104,7 +104,9 @@ Packs with `"hydrography": "osm"` (written by `create_pack.py --osm-hydrography`
 `packs.py --osm-hydrography` forces it for any pack) skip all that and take their
 waterways and flow from the OSM extract alone (`osm_hydrography.py`), along with their
 waterbodies, which line up with OSM's waterways better than NHD's do; their water sources
-still provide watersheds. That suits places OSM maps waterways well, like the Bay Area.
+still provide watersheds. TIGER only has waterbodies, so these packs don't list TIGER sources,
+and packs NHDPlus HR doesn't cover, like Alaska's, have an empty `water` list. That suits
+places OSM maps waterways well, like the Bay Area.
 
 NHD and TIGER don't map the open sea, and OSM only implies it with its coastline, so every
 pack takes the sea from the water polygons Overture Maps makes from it, read from the latest
