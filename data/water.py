@@ -21,7 +21,8 @@ from osm_waterways import (
     ENHANCING_WATERWAY_KINDS, HYDROGRAPHY_WATERWAY_KINDS, OSM_BBOX_MARGIN_DEG, OSM_SOURCE,
     cite_osm, read_osm_waterways)
 from sources import util
-from sources.util.citations import load_citation_for_source, CITATIONS_TABLE_NAME
+from sources.util.citations import (
+    CITATIONS_TABLE_NAME, create_table as create_citations_table, load_citation_for_source)
 from sources.util.water import process_nhdplus_hr_source, WATERWAYS_FLOW_FNAME
 from sources.util.tiger_water import process_tiger_water_for_fips
 from waterway_gaps import apply_osm_gap_fills
@@ -169,6 +170,9 @@ def process_source(source, clean=False, cleandb=False, cleanfiles=False, debug=F
 def process_sources(sources, clean=False, cleandb=False, cleanfiles=False, procs=NUM_PROCESSES,
                     debug=False):
     """Process multiple sources in parallel processes"""
+    # Every worker makes this table if it doesn't exist, which can fail when they do it at
+    # the same time
+    create_citations_table()
     with Pool(processes=procs) as pool:
         pool.starmap(
             process_source,
