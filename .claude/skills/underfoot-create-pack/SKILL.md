@@ -64,7 +64,8 @@ builds merge the extracts into one PBF.
 
 **Hydrography from OSM:** Pass `--osm-hydrography` to write `"hydrography": "osm"`, which
 builds the pack's waterways, their flow, and its waterbodies from OSM instead of NHD/TIGER
-(watersheds still come from the water sources). Only do this when the user asks for it; it suits
+(watersheds still come from NHD; TIGER sources are left out because they only have waterbodies,
+so `water` can be empty, as in the Alaska packs). Only do this when the user asks for it; it suits
 places where OSM maps waterways well, like the San Francisco Bay Area, not places like rural
 New Mexico where OSM lacks most of NHD's streams.
 
