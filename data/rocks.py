@@ -18,7 +18,8 @@ import psycopg2
 
 from sources import util
 from sources.util import rocks
-from sources.util.citations import load_citation_for_source, CITATIONS_TABLE_NAME
+from sources.util.citations import (
+    CITATIONS_TABLE_NAME, create_table as create_citations_table, load_citation_for_source)
 from database import DBNAME, SRID, make_database
 from structures import (
     create_tables,
@@ -342,6 +343,10 @@ def load_units(sources, clean=False, procs=NUM_PROCESSES):
     """)
 
     create_tables()
+
+    # Every worker makes this table if it doesn't exist, which can fail when they do it at
+    # the same time
+    create_citations_table()
 
     # Since I'm almost certainly going to forget how this works, pool.map
     # (process_source, sources) would run process_source() on each item in

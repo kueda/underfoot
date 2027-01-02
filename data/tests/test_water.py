@@ -267,6 +267,33 @@ def test_process_source_finds_source_file_from_another_cwd(monkeypatch, tmp_path
     assert commands[0] == ["python", source_path]
 
 
+def test_process_sources_makes_the_citations_table_before_starting_workers(monkeypatch):
+    """Regression test for us-ak-arctic failing to build with 'type "citations" already
+    exists' when its workers all tried to make the table at once."""
+    steps = []
+
+    class FakePool:
+        """Records when the workers start"""
+        def __init__(self, processes):
+            steps.append("start workers")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def starmap(self, func, args):
+            """Does nothing, since this only tests what happens before"""
+
+    monkeypatch.setattr(water, "create_citations_table", lambda: steps.append("make table"))
+    monkeypatch.setattr(water, "Pool", FakePool)
+
+    water.process_sources(["fake_source"])
+
+    assert steps == ["make table", "start workers"]
+
+
 def _stub_make_water_steps(monkeypatch):
     """Stub everything make_water does except the wiring between its own
     arguments and process_sources. Returns the kwargs process_sources got,
