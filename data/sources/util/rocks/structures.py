@@ -96,6 +96,24 @@ def fault_from_ltype(
     }
 
 
+def fault_from_fgdc_symbol(ltype, symbol, **kwargs):
+    """Attributes of a fault from a label like "thrust fault" and its code in the FGDC
+    Digital Cartographic Standard for Geologic Map Symbolization, e.g. "02.08.03", which sources
+    that follow GeMS use, or None if the line isn't a fault. The last part of the code is how
+    sure the mapper was of where it is, and it's even if the fault is queried. Takes the same
+    keyword arguments as fault_from_ltype"""
+    fault = fault_from_ltype(ltype, **kwargs)
+    match = re.fullmatch(r"02\.\d\d\.0([1-8])", symbol or "")
+    if not fault or not match:
+        return fault
+    number = int(match.group(1))
+    return {
+        **fault,
+        "certainty": ("certain", "approximate", "inferred", "concealed")[(number - 1) // 2],
+        "queried": number % 2 == 0,
+    }
+
+
 def fold_from_ltype(ltype):
     """Attributes of a fold from the label of a line in an ALACARTE coverage, e.g. "f.a.,
     overturned syncline, approx.", or None if the line isn't the axis of a fold"""
@@ -165,6 +183,17 @@ def faults_from_file(path, *, label="LTYPE", layer=None, **kwargs):
     label field. Takes the same keyword arguments as fault_from_ltype"""
     return features_from_file(
         path, lambda props: fault_from_ltype(props.get(label), **kwargs), layer)
+
+
+def faults_from_gems_file(path, *, label="Type", symbol="Symbol", layer=None, **kwargs):
+    """GeoJSON features for the faults in the ContactsAndFaults of a source that follows GeMS,
+    if it uses FGDC codes for symbols. label and symbol are the names of fields. Takes the same
+    keyword arguments as fault_from_ltype"""
+    return features_from_file(
+        path,
+        lambda props: fault_from_fgdc_symbol(props.get(label), props.get(symbol), **kwargs),
+        layer
+    )
 
 
 def folds_from_file(path, *, label="LTYPE", layer=None):

@@ -7,6 +7,7 @@ import os
 
 from util.proj import NAD27_UTM11_PROJ4
 from util.rocks import process_usgs_source
+from util.rocks.structures import faults_from_file, write_structures
 
 def run():
     process_usgs_source(
@@ -21,3 +22,5 @@ def run():
             "units.csv"
         )
     )
+    write_structures(
+        "faults", faults_from_file("yosenp-shapefiles/ARC.shp"), NAD27_UTM11_PROJ4)

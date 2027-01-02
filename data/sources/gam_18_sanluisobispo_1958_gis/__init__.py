@@ -6,6 +6,7 @@ import os
 import re
 
 from util.rocks import process_usgs_source
+from util.rocks.structures import faults_from_gems_file, write_structures
 from util.proj import NAD83_CA_ALBERS
 
 
@@ -24,4 +25,11 @@ def run():
             "span": "Age",
             "description": "Descr"
         }
+    )
+    write_structures(
+        "faults",
+        faults_from_gems_file(
+            "GAM_18-SanLuisObispo-1958-GIS/GAM_18_SanLuisObispo-open/GM_ContactsAndFaults.shp"
+        ),
+        NAD83_CA_ALBERS
     )

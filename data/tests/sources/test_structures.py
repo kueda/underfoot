@@ -8,8 +8,10 @@ from sources.util.rocks import structures
 from sources.util.rocks.structures import (
     dip_from_pttype,
     dips_from_file,
+    fault_from_fgdc_symbol,
     fault_from_ltype,
     faults_from_file,
+    faults_from_gems_file,
     fold_from_ltype,
     folds_from_file,
 )
@@ -69,6 +71,34 @@ def test_fault_from_ltype_only_has_dip_side_for_upper_plate_types():
 
 def test_fault_from_ltype_has_no_dip_side_if_the_source_does_not_say():
     assert fault_from_ltype("thrust fault, certain")["dip_side"] is None
+
+
+@pytest.mark.parametrize("symbol, certainty, queried", [
+    ("02.01.01", "certain", False),
+    ("02.01.02", "certain", True),
+    ("02.01.03", "approximate", False),
+    ("02.01.04", "approximate", True),
+    ("02.08.05", "inferred", False),
+    ("02.08.07", "concealed", False),
+    ("02.08.08", "concealed", True),
+    # Not codes for the location of a fault
+    ("31.08", None, False),
+    (None, None, False),
+])
+def test_fault_from_fgdc_symbol(symbol, certainty, queried):
+    fault = fault_from_fgdc_symbol("thrust fault", symbol, upper_plate_side="right")
+    assert fault == {
+        "type": "thrust",
+        "slip": None,
+        "certainty": certainty,
+        "queried": queried,
+        "dip_side": "right",
+    }
+
+
+def test_fault_from_fgdc_symbol_ignores_other_lines():
+    assert fault_from_fgdc_symbol("contact", "01.01.01") is None
+    assert fault_from_fgdc_symbol(None, None) is None
 
 
 @pytest.mark.parametrize("ltype, fold_type, certainty, overturned", [
@@ -217,6 +247,16 @@ def test_faults_from_file(tmp_path):
     faults = faults_from_file(path, label="DESCR", upper_plate_side="left")
     assert [fault["properties"]["dip_side"] for fault in faults] == ["left"]
     assert faults[0]["geometry"] == {"type": "LineString", "coordinates": line}
+
+
+def test_faults_from_gems_file(tmp_path):
+    path = tmp_path / "GM_ContactsAndFaults.shp"
+    line = [(0.0, 0.0), (1.0, 1.0)]
+    write_shapefile(path, "LineString", [
+        ({"Type": "fault", "Symbol": "02.01.07"}, line),
+        ({"Type": "contact", "Symbol": "01.01.01"}, line)])
+    faults = faults_from_gems_file(path)
+    assert [fault["properties"]["certainty"] for fault in faults] == ["concealed"]
 
 
 def test_folds_from_file(tmp_path):

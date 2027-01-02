@@ -13,6 +13,11 @@ import os
 
 from util.proj import NAD83_VT_STATE_PLANE
 from util.rocks import process_usgs_source
+from util.rocks.structures import (
+    fault_from_ltype,
+    features_from_file,
+    write_structures,
+)
 
 
 def run():
@@ -28,4 +33,16 @@ def run():
             "units.csv"
         ),
         lithology_from_description=True
+    )
+    write_structures(
+        "faults",
+        features_from_file(
+            "shape/VTcontax_arc.shp",
+            lambda props: fault_from_ltype(
+                props["TYPE1"].replace("?", "queried"),
+                # Matches 3,001 of the 3,067 triangles I could compare with the published map
+                upper_plate_side="left"
+            )
+        ),
+        NAD83_VT_STATE_PLANE
     )
