@@ -1,9 +1,9 @@
 # pylint: disable=missing-function-docstring
-"""Tests for sources.util.panamint"""
+"""Tests for sources.util.rocks.panamint"""
 
 import pytest
 
-from sources.util.panamint import (
+from sources.util.rocks.panamint import (
     dip_from_properties,
     fault_from_properties,
     fold_from_properties,

@@ -1,7 +1,7 @@
 """Structures in the geologic maps of the Panamint Range and nearby by Joseph E. Andrew, which
 all have the same fields"""
 
-from .rocks.structures import (
+from .structures import (
     dip_from_pttype,
     fault_from_ltype,
     features_from_file,
