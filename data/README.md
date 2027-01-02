@@ -31,6 +31,8 @@ and `bin/e00compr` and create the venv, and export `PGHOST` / `PGUSER` /
 
 Each source is an executable Python script that creates a directory at `sources/work-SCRIPT_NAME` containing data in a standardized format that can be synthesized. Rocks and water sources have different requirements.
 
+Some water sources don't need a script. `water.py` handles `nhdplus_*` (NHDPlus HR, e.g. `nhdplus_h_1805_hu4`) and `tiger_water_<fips>` (TIGER water for a single county, e.g. `tiger_water_06001`) using only the identifier, so you can list them in a pack's `water` sources as is. Only write a script for a water source that needs custom processing or combines several counties, like `tiger_ny_water`.
+
 ## Rocks
 
 1. A GeoJSON filed named `units.geojson` that contains all the geological map units, each of which contains the following properties:
