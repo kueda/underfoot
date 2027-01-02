@@ -12,6 +12,7 @@ import {
   WATERWAY_ARROWS_LAYER_ID,
   lithologyColor,
 } from './mapStyles';
+import { FAULT_COLOR } from './structures/styles';
 
 function layer(id: string, style: StyleSpecification = WATER_STYLE) {
   const found = style.layers.find(l => l.id === id);
@@ -271,6 +272,55 @@ describe('ice on the rocks map', () => {
     expect(lightness(color)).toBeLessThan(
       lightness(evaluateForWaterbody(paint('units', 'fill-color', ROCK_STYLE), ICE)),
     );
+  });
+});
+
+describe('rock unit colors', () => {
+  // The WCAG minimum for graphics
+  const MIN_CONTRAST = 3;
+  // Water units match the water map instead
+  const EXEMPT = ['water'];
+
+  // https://www.w3.org/TR/WCAG22/#dfn-relative-luminance
+  function luminance(color: unknown) {
+    const parsed = expression.createExpression(
+      ['to-rgba', ['to-color', color]],
+      'style-property',
+    );
+    if (parsed.result !== 'success') throw new Error(`${String(color)} should be a color`);
+    const rgba = parsed.value.evaluate({ zoom: 14 }) as number[];
+    const [red, green, blue] = rgba.slice(0, 3).map(channel => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  }
+
+  function contrast(a: unknown, b: unknown) {
+    const [darker, lighter] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  it('measures contrast like WCAG does', () => {
+    expect(contrast('#000000', 'white')).toBeCloseTo(21);
+    expect(contrast('rgb(119,119,119)', '#FFFFFF')).toBeCloseTo(4.48, 2);
+  });
+
+  it('are light enough to see roads, trails, and faults over', () => {
+    // ['match', input, lithologies, color, lithologies, color, ..., default]
+    const fill = paint('units', 'fill-color', ROCK_STYLE) as unknown[];
+    const lithologies = fill.slice(2, -1).filter(Array.isArray).flat() as string[];
+    expect(lithologies.length).toBeGreaterThan(200);
+    const lines = [
+      ...ROAD_LINE_LAYERS.map(id => paint(id, 'line-color', ROCK_STYLE)),
+      FAULT_COLOR,
+    ];
+    const tooDark = lithologies
+      .filter(lithology => !EXEMPT.includes(lithology))
+      .filter(lithology => (
+        lines.some(line => contrast(lithologyColor(lithology), line) < MIN_CONTRAST)
+      ));
+    expect(tooDark).toEqual([]);
   });
 });
 
