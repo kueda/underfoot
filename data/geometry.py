@@ -2,6 +2,8 @@
 
 import math
 
+import numpy as np
+import shapely
 from shapely.affinity import scale
 from shapely.ops import linemerge
 
@@ -46,13 +48,16 @@ class Projection:
     """
 
     def __init__(self, waterways):
-        latitudes = [lat for w in waterways for _, lat in w["coords"]]
+        # Added up one waterway at a time, since there can be millions
+        latitudes = (lat for w in waterways for lat in np.asarray(w["coords"])[:, 1].tolist())
+        count = sum(len(w["coords"]) for w in waterways)
         self.x_scale = METERS_PER_DEGREE_LON_AT_EQUATOR * math.cos(
-            math.radians(sum(latitudes) / len(latitudes)))
+            math.radians(sum(latitudes) / count))
         self.y_scale = METERS_PER_DEGREE_LAT
 
     def project(self, coords):
-        return [(lon * self.x_scale, lat * self.y_scale) for lon, lat in coords]
+        """Array of (x, y) in meters for (lon, lat) coords"""
+        return np.asarray(coords) * (self.x_scale, self.y_scale)
 
     def unproject(self, coords):
         return [(x / self.x_scale, y / self.y_scale) for x, y in coords]
@@ -63,9 +68,10 @@ class Projection:
 
 def longest_line_coords(geom):
     """Coordinates of the longest line in a (multi)linestring, after joining the pieces
-    that connect end to end"""
+    that connect end to end, as an array of (lon, lat). A list of tuples would take about
+    eight times the memory, too much for the millions of waterways in a pack like us-ca."""
     if geom.geom_type == "MultiLineString":
         geom = linemerge(geom)
     if geom.geom_type == "MultiLineString":
         geom = max(geom.geoms, key=lambda part: part.length)
-    return list(geom.coords)
+    return shapely.get_coordinates(geom)

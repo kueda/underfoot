@@ -313,7 +313,7 @@ def find_gap_fills(waterways, waterbodies, osm_ways, downstream, bbox):
     """Continuations along OSM ways for the waterways that dead-end in bbox
 
     waterways: dicts of key, source, source_id, type, hydroseq, dnhydroseq, and coords
-      as (lon, lat) tuples running downstream, for the waterways with flow data
+      as an array of (lon, lat) running downstream, for the waterways with flow data
     waterbodies: shapely (multi)polygons in lon/lat
     osm_ways: from read_osm_waterways
     downstream: {hydroseq: dnhydroseq} for all the flow data, not just these waterways
@@ -338,7 +338,9 @@ def read_network(bbox):
     envelope = f"ST_MakeEnvelope(%s, %s, %s, %s, {SRID})"
     params = (bbox["left"], bbox["bottom"], bbox["right"], bbox["top"])
     con = psycopg2.connect(f"dbname={DBNAME}")
-    with con, con.cursor() as cur:
+    # Named cursors read rows a batch at a time, instead of holding every row's geometry in
+    # memory along with what we make from it
+    with con, con.cursor("network") as cur:
         cur.execute(
             f"""
                 SELECT w.id, w.source, w.source_id, w.type, f.hydroseq, f.dnhydroseq,
@@ -353,14 +355,16 @@ def read_network(bbox):
             {"key": key, "source": source, "source_id": source_id, "type": kind,
              "hydroseq": hydroseq, "dnhydroseq": dnhydroseq,
              "coords": longest_line_coords(wkb.loads(bytes(geom)))}
-            for key, source, source_id, kind, hydroseq, dnhydroseq, geom in cur.fetchall()
+            for key, source, source_id, kind, hydroseq, dnhydroseq, geom in cur
         ]
+    with con, con.cursor("waterbodies") as cur:
         cur.execute(
             f"SELECT ST_AsBinary(geom) FROM {WATERBODIES_TABLE_NAME} WHERE geom && {envelope}",
             params)
-        waterbodies = [wkb.loads(bytes(geom)) for (geom,) in cur.fetchall()]
+        waterbodies = [wkb.loads(bytes(geom)) for (geom,) in cur]
+    with con, con.cursor("flow") as cur:
         cur.execute(f"SELECT hydroseq, dnhydroseq FROM {WATERWAYS_FLOW_TABLE_NAME}")
-        downstream = dict(cur.fetchall())
+        downstream = dict(cur)
     con.close()
     return waterways, waterbodies, downstream
 

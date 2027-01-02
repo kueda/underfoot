@@ -37,7 +37,7 @@ def test_read_osm_waterways_returns_rivers_streams_and_canals_inside_the_bbox(tm
     assert set(ways) == {1, 2}
     assert ways[1]["name"] == "Ellinwood Creek"
     assert ways[1]["waterway"] == "stream"
-    assert ways[1]["coords"] == [(-122.0, 37.9), (-122.001, 37.901)]
+    assert ways[1]["coords"].tolist() == [[-122.0, 37.9], [-122.001, 37.901]]
     assert ways[1]["refs"] == [1, 2]
     assert ways[1]["intermittent"] == "yes"
     assert ways[1]["tunnel"] is None
