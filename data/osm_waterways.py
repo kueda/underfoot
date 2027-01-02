@@ -1,5 +1,6 @@
 """Shared methods for handling OSM waterways"""
 
+import numpy as np
 import osmium
 import psycopg2
 from psycopg2.extras import execute_values
@@ -39,8 +40,8 @@ def read_osm_waterways(pbf_path, bbox, kinds=ENHANCING_WATERWAY_KINDS):
       id: OSM way ID
       name, waterway, intermittent, tunnel: values of those tags, or None
       refs: IDs of the way's nodes, in order, so ways that share a node connect there
-      coords: (lon, lat) of each node, in order. OSM draws waterways in the direction
-        they flow, so this runs downstream.
+      coords: array of the (lon, lat) of each node, in order. OSM draws waterways in the
+        direction they flow, so this runs downstream.
     """
     ways = []
     processor = (
@@ -68,7 +69,7 @@ def read_osm_waterways(pbf_path, bbox, kinds=ENHANCING_WATERWAY_KINDS):
             "intermittent": obj.tags.get("intermittent"),
             "tunnel": obj.tags.get("tunnel"),
             "refs": refs,
-            "coords": coords,
+            "coords": np.array(coords),
         })
     return ways
 

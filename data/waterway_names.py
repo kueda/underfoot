@@ -178,7 +178,7 @@ class Matcher:
 def match_names(waterways, osm_ways):
     """Names from OSM ways for the waterways they run along
 
-    waterways: dicts of key, name, type, and coords as (lon, lat) tuples
+    waterways: dicts of key, name, type, and coords as an array of (lon, lat)
     osm_ways: dicts of name and coords, from read_osm_waterways
 
     Returns {key: name} for each waterway matched, including ones whose name doesn't
@@ -199,7 +199,9 @@ def read_waterway_rows(bbox):
     """Waterways in the database that intersect bbox, as dicts of key, name, type, and
     coords"""
     con = psycopg2.connect(f"dbname={DBNAME}")
-    with con, con.cursor() as cur:
+    # A named cursor reads rows a batch at a time, instead of holding every row's geometry
+    # in memory along with what we make from it
+    with con, con.cursor("waterways") as cur:
         cur.execute(
             f"""
                 SELECT id, name, type, ST_AsBinary(geom)
@@ -207,13 +209,13 @@ def read_waterway_rows(bbox):
                 WHERE geom && ST_MakeEnvelope(%s, %s, %s, %s, {SRID})
             """,
             (bbox["left"], bbox["bottom"], bbox["right"], bbox["top"]))
-        rows = cur.fetchall()
+        waterways = [
+            {"key": key, "name": name, "type": kind,
+             "coords": longest_line_coords(wkb.loads(bytes(geom)))}
+            for key, name, kind, geom in cur
+        ]
     con.close()
-    return [
-        {"key": key, "name": name, "type": kind,
-         "coords": longest_line_coords(wkb.loads(bytes(geom)))}
-        for key, name, kind, geom in rows
-    ]
+    return waterways
 
 
 def write_names(names):

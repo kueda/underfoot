@@ -106,7 +106,7 @@ def build_network(osm_ways):
     osm_ways: from osm_waterways.read_osm_waterways
 
     Returns dicts of source_id, name, type, is_natural, permanence, surface, coords as
-    (lon, lat) tuples, hydroseq, and dnhydroseq (0 if it flows into nothing)
+    an array of (lon, lat), hydroseq, and dnhydroseq (0 if it flows into nothing)
     """
     if not osm_ways:
         return []
