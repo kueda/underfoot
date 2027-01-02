@@ -69,7 +69,7 @@ class Projection:
 def longest_line_coords(geom):
     """Coordinates of the longest line in a (multi)linestring, after joining the pieces
     that connect end to end, as an array of (lon, lat). A list of tuples would take about
-    eight times the memory, too much for the millions of waterways in a pack like us-ca."""
+    seven times the memory, too much for the millions of waterways in a pack like us-ca."""
     if geom.geom_type == "MultiLineString":
         geom = linemerge(geom)
     if geom.geom_type == "MultiLineString":
