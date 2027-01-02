@@ -275,6 +275,39 @@ describe('ice on the rocks map', () => {
   });
 });
 
+describe('rock units with an unknown lithology', () => {
+  const UNKNOWN_LAYER_ID = 'units-unknown';
+
+  it('draws question marks over units without a lithology or a color for it', () => {
+    const unknown = layer(UNKNOWN_LAYER_ID, ROCK_STYLE) as { filter?: FilterSpecification };
+    if (!unknown.filter) throw new Error('unknown layer should have a filter');
+    const { filter: evaluate } = featureFilter(unknown.filter, 'filter');
+    const draws = (properties: Record<string, unknown>) => evaluate(
+      { zoom: 14 },
+      { type: 'Polygon', properties },
+    );
+    expect(draws({})).toBe(true);
+    expect(draws({ lithology: '' })).toBe(true);
+    expect(draws({ lithology: 'not a lithology' })).toBe(true);
+    expect(draws({ lithology: 'granite' })).toBe(false);
+    // The second of several with the same color
+    expect(draws({ lithology: 'volcanic breccia' })).toBe(false);
+    expect(draws({ lithology: 'ice' })).toBe(false);
+  });
+
+  it('draws them on top of the units but under their outlines', () => {
+    const ids = ROCK_STYLE.layers.map(l => l.id);
+    expect(ids.indexOf(UNKNOWN_LAYER_ID)).toBeGreaterThan(ids.indexOf('units'));
+    expect(ids.indexOf(UNKNOWN_LAYER_ID)).toBeLessThan(ids.indexOf('units-lines'));
+  });
+
+  it('uses a pattern the map knows how to draw, darker than the units', () => {
+    const id = String(paint(UNKNOWN_LAYER_ID, 'fill-pattern', ROCK_STYLE));
+    expect(Object.keys(PATTERNS)).toContain(id);
+    expect(lightness(PATTERNS[id].color)).toBeLessThan(lightness(lithologyColor('')));
+  });
+});
+
 describe('rock unit colors', () => {
   // The WCAG minimum for graphics
   const MIN_CONTRAST = 3;
@@ -311,6 +344,8 @@ describe('rock unit colors', () => {
     const fill = paint('units', 'fill-color', ROCK_STYLE) as unknown[];
     const lithologies = fill.slice(2, -1).filter(Array.isArray).flat() as string[];
     expect(lithologies.length).toBeGreaterThan(200);
+    // Units that don't match any of those get the default
+    lithologies.push('not a lithology');
     const lines = [
       ...ROAD_LINE_LAYERS.map(id => paint(id, 'line-color', ROCK_STYLE)),
       FAULT_COLOR,
@@ -644,7 +679,9 @@ describe('lithologyColor', () => {
     expect(lithologyColor('welded tuff')).toBe('rgb(255,243,201)');
     // The second of several with the same color
     expect(lithologyColor('volcanic breccia')).toBe('rgb(255,213,157)');
-    expect(lithologyColor('not a lithology')).toBe('#000000');
+    expect(lithologyColor('not a lithology')).toBe(
+      evaluateForWaterbody(paint('units', 'fill-color', ROCK_STYLE), {}),
+    );
   });
 });
 

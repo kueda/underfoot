@@ -1,5 +1,6 @@
 import iceDotsTemplate from './ice-dots.svg?raw';
 import marshTuftsTemplate from './marsh-tufts.svg?raw';
+import questionMarksTemplate from './question-marks.svg?raw';
 import anticlineTemplate from './structures/anticline.svg?raw';
 import dipHorizontalTemplate from './structures/dip-horizontal.svg?raw';
 import dipOverturnedTemplate from './structures/dip-overturned.svg?raw';
@@ -15,6 +16,7 @@ export const PATTERN_PIXEL_RATIO = 2;
 const TEMPLATES = {
   'ice-dots': iceDotsTemplate,
   'marsh-tufts': marshTuftsTemplate,
+  'question-marks': questionMarksTemplate,
   'anticline': anticlineTemplate,
   'dip': dipTemplate,
   'dip-horizontal': dipHorizontalTemplate,
