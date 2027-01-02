@@ -15,4 +15,10 @@ describe('patternSvg', () => {
     expect(svg).toContain('fill="rgb(1,2,3)"');
     expect(svg).not.toContain('currentColor');
   });
+
+  it('draws question marks in the color the map asks for', () => {
+    const svg = patternSvg('question-marks', 'rgb(1,2,3)');
+    expect(svg).toContain('stroke="rgb(1,2,3)"');
+    expect(svg).not.toContain('currentColor');
+  });
 });
