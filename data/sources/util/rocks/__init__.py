@@ -663,7 +663,7 @@ def convert_geodatabase_to_shapefiles(gdb_path, layer_name):
     Geodatabase (GDB) to an array of shapefile paths"""
     log("CONVERTING GEODATABASE TO SHAPEFILES...")
     shp_path = f"{layer_name}.shp"
-    call_cmd(["ogr2ogr", shp_path, gdb_path, layer_name])
+    call_cmd(["ogr2ogr", "-overwrite", shp_path, gdb_path, layer_name])
     return [shp_path]
 
 

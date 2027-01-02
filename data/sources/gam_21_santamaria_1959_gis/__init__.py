@@ -7,6 +7,7 @@ import re
 from difflib import SequenceMatcher
 
 from util.rocks import process_usgs_source
+from util.rocks.structures import faults_from_gems_file, write_structures
 from util.proj import NAD83_CA_ALBERS
 
 PARENTHETICAL_REFERENCE_PATTERN = r'\(([^\(]+? \d{4},?)+?\)'
@@ -63,4 +64,11 @@ def run():
             "span": "Age",
             "description": description_from_row
         }
+    )
+    write_structures(
+        "faults",
+        faults_from_gems_file(
+            "GAM_21-SantaMaria-1959-GIS/GAM_21_SantaMaria-open/GM_ContactsAndFaults.shp"
+        ),
+        NAD83_CA_ALBERS
     )

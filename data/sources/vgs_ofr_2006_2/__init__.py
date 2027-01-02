@@ -10,6 +10,7 @@ import os
 
 from util.proj import NAD83_VT_STATE_PLANE
 from util.rocks import process_usgs_source
+from util.rocks.structures import dips_from_file, faults_from_file, write_structures
 
 
 def run():
@@ -26,4 +27,41 @@ def run():
             "units.csv"
         ),
         lithology_from_description=True
+    )
+    write_structures(
+        "faults",
+        faults_from_file(
+            "WorcesterSouth_Rock/Fault_ductile.shp",
+            ltype="thrust fault",
+            # Matches the triangles on the published map
+            upper_plate_side="left"
+        ),
+        NAD83_VT_STATE_PLANE
+    )
+
+    # Strike follows the right-hand rule, according to the symbols on the published map. That
+    # includes the ones in the files for west dips that dip south
+    write_structures(
+        "dips",
+        [
+            feature
+            for name in (
+                "n1EastDip",
+                "n1WestDip",
+                "n2EastDip",
+                "n2Vertical",
+                "n2WestDip",
+                "n3EastDip",
+                "n3WestDip",
+                "n4NorthDip",
+                "n4SouthDip"
+            )
+            for feature in dips_from_file(
+                f"WorcesterSouth_Rock/foliation_{name}.shp",
+                pttype="foliation",
+                strike="strike",
+                dip="dip"
+            )
+        ],
+        NAD83_VT_STATE_PLANE
     )

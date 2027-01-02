@@ -132,6 +132,17 @@ def test_load_contacts_only_has_shared_edges_once(mask_table_name, tmp_path):
     assert rows("contacts", "round(sum(ST_Length(geom))::numeric, 3)") == [(7,)]
 
 
+def test_load_contacts_only_has_shared_edges_that_cross_squares_once(mask_table_name, tmp_path):
+    write_geojson(tmp_path, "faults", [({}, FAR_FAULT)])
+    structures.load_source_structures("foo", tmp_path)
+    # The edge they share is from 0.5, 0.5 to 0.5, 1.5, and goes the other way in the second
+    structures.load_contacts(make_units(
+        mask_table_name,
+        "POLYGON((-0.5 0.5, 0.5 0.5, 0.5 1.5, -0.5 1.5, -0.5 0.5))",
+        "POLYGON((0.5 0.5, 1.5 0.5, 1.5 1.5, 0.5 1.5, 0.5 0.5))"))
+    assert rows("contacts", "round(sum(ST_Length(geom))::numeric, 3)") == [(7,)]
+
+
 def test_load_contacts_ignores_slits_in_units(mask_table_name, tmp_path):
     write_geojson(tmp_path, "faults", [({}, FAR_FAULT)])
     structures.load_source_structures("foo", tmp_path)

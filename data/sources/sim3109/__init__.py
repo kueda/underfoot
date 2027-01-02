@@ -6,8 +6,20 @@ County, California
 import os
 import re
 
-from util.rocks import process_usgs_source
+from util.rocks import convert_geodatabase_to_shapefiles, process_usgs_source
+from util.rocks.structures import (
+    fault_from_ltype,
+    features_from_file,
+    write_structures,
+)
 from util.proj import NAD83_UTM11_PROJ4
+
+
+def fault_from_properties(props):
+    """Attributes of a fault. Certainty is whether it exists, not where it is"""
+    # Names of fields get cut off in shapefiles
+    queried = "" if props["Certainty"] == "certain" else "queried"
+    return fault_from_ltype(f"{props['LTYPE']}, {props['Loc_accura']}, {queried}")
 
 
 def run():
@@ -26,3 +38,7 @@ def run():
             "units.csv"
         )
     )
+    # Fiona can't open this kind of geodatabase
+    lines_path, = convert_geodatabase_to_shapefiles("sim3109_data/SIM3109_gdb.mdb", "amb_geo_arc")
+    write_structures(
+        "faults", features_from_file(lines_path, fault_from_properties), NAD83_UTM11_PROJ4)

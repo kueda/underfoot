@@ -10,6 +10,7 @@ import fiona
 
 import util
 from util import rocks
+from util.rocks.structures import faults_from_gems_file, write_structures
 
 work_path = util.make_work_dir(os.path.realpath(__file__))
 os.chdir(work_path)
@@ -254,3 +255,9 @@ rocks.join_polygons_and_metadata(
 )
 
 copy_citation()
+# These are all normal faults
+write_structures(
+    "faults",
+    faults_from_gems_file(os.path.join(DIR_PATH, "GM_ContactsAndFaults.shp")),
+    SRS
+)

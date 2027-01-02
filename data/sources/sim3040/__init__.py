@@ -6,6 +6,7 @@ Inyo County, California
 import os
 
 from util.rocks import process_usgs_source
+from util.rocks.structures import faults_from_file, folds_from_file, write_structures
 from util.proj import NAD27_UTM11_PROJ4
 
 
@@ -23,3 +24,7 @@ def run():
         ),
         lithology_from_description=True,
     )
+    # The contacts file has fewer faults, and almost all of them are in this one
+    lines_path = "sim3040_data/DHfaults.shp"
+    write_structures("faults", faults_from_file(lines_path), NAD27_UTM11_PROJ4)
+    write_structures("folds", folds_from_file(lines_path), NAD27_UTM11_PROJ4)

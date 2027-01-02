@@ -6,6 +6,12 @@ import os
 import time
 import util
 from util.rocks import infer_metadata_from_csv, join_polygons_and_metadata
+from util.rocks.structures import (
+    dips_from_file,
+    faults_from_file,
+    folds_from_file,
+    write_structures,
+)
 
 
 WORK_PATH = util.make_work_dir(os.path.realpath(__file__))
@@ -67,4 +73,25 @@ def run():
         polygons_join_col="PTYPE",
         polygons_table_name="units",
         output_path="units.geojson"
+    )
+    write_structures(
+        "faults",
+        # Matches the triangles on all 4 thrust faults on the published map
+        faults_from_file("shapefiles/TahoeBasin_geo_arc.shp", upper_plate_side="right"),
+        SRS
+    )
+    write_structures("folds", folds_from_file("shapefiles/TahoeBasin_str_arc.shp"), SRS)
+    # Strike follows the right-hand rule, going by the symbols on the published map
+    write_structures(
+        "dips",
+        dips_from_file(
+            "shapefiles/TahoeBasin_str_point.shp",
+            pttypes={
+                "cleavage parallel to bedding": "bedding",
+                "cleavage parallel to bedding, with tops": "bedding",
+                "cleavage": "foliation",
+                "cleavage, vertical": "foliation",
+            }
+        ),
+        SRS
     )

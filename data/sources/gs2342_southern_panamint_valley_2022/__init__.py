@@ -6,6 +6,7 @@ Slate Range, California, USA
 import os
 
 from util.rocks import process_usgs_source
+from util.rocks.panamint import process_panamint_structures
 from util.proj import NAD83_UTM11_PROJ4
 
 
@@ -21,3 +22,4 @@ def run():
             os.path.dirname(os.path.realpath(__file__)), "units.csv"
         ),
     )
+    process_panamint_structures("GS2342_DigitalGISMapData/GS2342_JEA-SPV", NAD83_UTM11_PROJ4)

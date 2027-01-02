@@ -7,6 +7,12 @@ import os
 import re
 
 from util.rocks import process_usgs_source
+from util.rocks.structures import (
+    dips_from_file,
+    faults_from_file,
+    folds_from_file,
+    write_structures,
+)
 from util.proj import NAD27_UTM11_PROJ4
 
 
@@ -26,4 +32,29 @@ def run():
         #     os.path.dirname(os.path.realpath(__file__)),
         #     "units.csv"
         # )
+    )
+    write_structures(
+        "faults",
+        faults_from_file(
+            "Shapefiles/Shapefiles/wlmageol.shp",
+            label="NAME",
+            # Matches 363 of the 368 symbols I could compare with the published map
+            upper_plate_side="left"
+        ),
+        NAD27_UTM11_PROJ4
+    )
+    write_structures(
+        "folds",
+        folds_from_file("Shapefiles/Shapefiles/wlmafold.shp", label="NAME"),
+        NAD27_UTM11_PROJ4
+    )
+    # Strike follows the right-hand rule. That makes layers next to folds slope the right way 80%
+    # of the time, and it matches the symbols I looked at on the published map.
+    write_structures(
+        "dips",
+        dips_from_file(
+            "Shapefiles/Shapefiles/wlmapnt.shp",
+            pttypes={"Questionable bedding - Showing strike and dip": "approx bedding"}
+        ),
+        NAD27_UTM11_PROJ4
     )
