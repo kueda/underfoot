@@ -32,6 +32,9 @@ CONTACT_GRID_SIZE = 0.000005
 # How close the edge of a unit needs to be to a fault to be part of it, in degrees, so about
 # 2 m. Sources use the same lines for both, so this only allows for the rounding.
 CONTACT_FAULT_DISTANCE = 0.00002
+# Size of the squares to combine the edges of units in, in degrees. Combining all the edges in
+# Alaska at once takes more than 13 GB of memory.
+CONTACT_TILE_SIZE = 1
 
 
 def table_name_for(name):
@@ -127,8 +130,10 @@ def load_contacts(units_table_name):
     units with these instead of their polygons keeps the outlines from showing between the
     dashes of faults."""
     faults_table_name = table_name_for("faults")
-    # Combine the edges of one source at a time, because all of them at once can take a lot of
-    # memory. Units from different sources don't share edges, since the mask is buffered. Faults
+    # Combine the edges of one source and one square at a time, because all of them at once can
+    # take a lot of memory. Units from different sources don't share edges, since the mask is
+    # buffered. Segments go in the square with their lowest coordinates, which are the same
+    # whichever way a unit's edge goes, so both copies of a shared edge end up together. Faults
     # get a table so they can have an index, which takes this from minutes to seconds for a state.
     util.run_sql(f"""
         CREATE TEMP TABLE buffered_faults ON COMMIT DROP AS
@@ -138,15 +143,20 @@ def load_contacts(units_table_name):
         ANALYZE buffered_faults;
 
         INSERT INTO {table_name_for("contacts")} (geom)
-        WITH merged AS MATERIALIZED (
-            SELECT (ST_Dump(
-                ST_LineMerge(ST_UnaryUnion(ST_Collect(ST_Boundary(
-                    ST_ReducePrecision(geom, {CONTACT_GRID_SIZE})
-                ))))
-            )).geom AS geom
+        WITH segments AS (
+            SELECT source, (ST_DumpSegments(ST_Boundary(
+                ST_ReducePrecision(geom, {CONTACT_GRID_SIZE})
+            ))).geom AS geom
             FROM {units_table_name}
             WHERE EXISTS (SELECT 1 FROM {faults_table_name})
-            GROUP BY source
+        ),
+        merged AS MATERIALIZED (
+            SELECT (ST_Dump(ST_LineMerge(ST_UnaryUnion(ST_Collect(geom))))).geom AS geom
+            FROM segments
+            GROUP BY
+                source,
+                floor(ST_XMin(geom) / {CONTACT_TILE_SIZE}),
+                floor(ST_YMin(geom) / {CONTACT_TILE_SIZE})
         ),
         edges AS (SELECT row_number() OVER () AS id, geom FROM merged),
         edges_with_faults AS (
