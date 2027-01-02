@@ -90,7 +90,8 @@ export default function PacksDialog() {
           </li>
           <li>
             <p>
-              <a href="https://en.wikipedia.org">Wikipedia</a> and the <a href="https://github.com/GeoscienceAustralia/cgi-vocabs">CGI geoscience vocabularies</a>: I
+              <a href="https://en.wikipedia.org">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) and
+              the <a href="https://github.com/GeoscienceAustralia/cgi-vocabs">CGI geoscience vocabularies</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>): I
               used these as references for the definitions of geologic terms,
               many of which were adapted via LLM and/or edited by hand for
               clarity and accessibility. You can reuse the definitions under

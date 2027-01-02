@@ -8,6 +8,7 @@ import { upperFirst } from 'lodash';
 
 import GlossaryContext from './GlossaryContext';
 import GlossaryText from './GlossaryText';
+import WikipediaNotice from './WikipediaNotice';
 import type { GlossaryEntry } from './types';
 
 // Shows definitions of the terms in any GlossaryText within it. The definition stays open if the
@@ -42,15 +43,11 @@ export default function GlossaryProvider({ children }: { children: ReactNode }) 
             <GlossaryContext.Provider value={follow}>
               <GlossaryText text={entry.definition} defines={entry} />
             </GlossaryContext.Provider>
+            { entry.source && <WikipediaNotice source={entry.source} /> }
           </DialogContent>
           <DialogActions>
             { trail.length > 1 && (
               <Button onClick={() => setTrail(trail.slice(0, -1))}>Back</Button>
-            ) }
-            { entry.source && (
-              <Button href={entry.source} target="_blank" rel="noreferrer">
-                Wikipedia
-              </Button>
             ) }
             <Button onClick={() => setOpen(false)}>Close</Button>
           </DialogActions>

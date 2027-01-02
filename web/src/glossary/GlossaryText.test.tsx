@@ -19,8 +19,10 @@ describe('GlossaryText', () => {
     const tuff = glossary.find(({ term }) => term === 'tuff');
     const dialog = screen.getByRole('dialog', { name: 'Tuff' });
     expect(dialog.textContent).toContain(tuff?.definition);
-    expect(screen.getByRole('link', { name: 'Wikipedia' }).getAttribute('href'))
-      .toBe(tuff?.source);
+    expect(dialog.textContent).toContain('May include text adapted from the Wikipedia article');
+    expect(screen.getByRole('link', { name: 'Tuff' }).getAttribute('href')).toBe(tuff?.source);
+    expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' }).getAttribute('href'))
+      .toBe('https://creativecommons.org/licenses/by-sa/4.0/');
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -49,10 +51,19 @@ describe('GlossaryText', () => {
     expect(within(dialog).queryByRole('button', { name: 'bed' })).toBeNull();
   });
 
-  it('does not link to Wikipedia when there is no article about the term', () => {
+  it('credits the Wikipedia article by its title, even if that is not the term', () => {
+    renderText('Brown melange with thin beds');
+    fireEvent.click(screen.getByRole('button', { name: 'melange' }));
+    expect(screen.getByRole('link', { name: 'Mélange' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'beds', hidden: true }));
+    expect(screen.getByRole('link', { name: 'Bed (geology)' })).toBeTruthy();
+  });
+
+  it('does not credit Wikipedia when there is no article about the term', () => {
     renderText('Brown, massive');
     fireEvent.click(screen.getByRole('button', { name: 'massive' }));
-    expect(screen.getByRole('dialog', { name: 'Massive' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Massive' }).textContent).not.toContain('Wikipedia');
     expect(screen.queryByRole('link')).toBeNull();
   });
 
