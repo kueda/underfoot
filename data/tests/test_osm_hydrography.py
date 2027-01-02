@@ -512,6 +512,8 @@ def fixture_overture_catalog(monkeypatch):
             body = b'{"latest": "2026-10-21.0"}' if status == 200 else b""
             self.send_response(status)
             self.send_header("Content-Length", str(len(body)))
+            if status != 200:
+                self.send_header("Retry-After", "3600")
             self.end_headers()
             self.wfile.write(body)
 
@@ -546,6 +548,18 @@ def test_overture_base_path_tries_again_when_rate_limited(overture_catalog):
 
     assert osm_hydrography.overture_base_path() == \
         "s3://overturemaps-us-west-2/release/2026-10-21.0/theme=base"
+
+
+def test_overture_base_path_does_not_wait_as_long_as_retry_after_says(
+        monkeypatch, overture_catalog):
+    """A build that waited an hour for each try could reach CI's 6-hour limit"""
+    sleeps = []
+    monkeypatch.setattr("time.sleep", sleeps.append)
+    overture_catalog.extend([429, 429, 503])
+
+    osm_hydrography.overture_base_path()
+
+    assert sum(sleeps) < 60
 
 
 def test_overture_base_path_gives_up_eventually(overture_catalog):

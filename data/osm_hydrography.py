@@ -53,8 +53,10 @@ WATERBODIES_TABLE_NAME = "waterbodies"
 OVERTURE_CATALOG_URL = "https://stac.overturemaps.org/catalog.json"
 # The catalog has a rate limit, which building many packs at once can exceed, so this keeps
 # trying for a few minutes. The jitter keeps those builds from all trying again together.
+# Retry-After is ignored because urllib3 would wait as long as it says, even for hours.
 OVERTURE_CATALOG_RETRY = Retry(
-    total=6, backoff_factor=5, backoff_jitter=10, status_forcelist=(429, 500, 502, 503, 504))
+    total=6, backoff_factor=5, backoff_jitter=10, status_forcelist=(429, 500, 502, 503, 504),
+    respect_retry_after_header=False)
 OVERTURE_BASE_PATH = "s3://overturemaps-us-west-2/release/{release}/theme=base"
 # Overture's ocean sometimes covers islands OSM maps, like Southeast Farallon Island in the
 # 2026-10-21.0 release, but its land still has them
