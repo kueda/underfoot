@@ -30,10 +30,12 @@ import osmium
 import psycopg2
 import requests
 from psycopg2.extras import execute_values
+from requests.adapters import HTTPAdapter
 from shapely import wkb
 from shapely.geometry import LineString, MultiPolygon, Point, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
+from urllib3.util import Retry
 
 from database import DBNAME, SRID
 from geometry import Projection, widen_bbox
@@ -49,6 +51,10 @@ WATERBODIES_TABLE_NAME = "waterbodies"
 # Overture Maps makes from it, cut into 1° squares like osmdata.openstreetmap.de's were. Its
 # catalog names the latest release, since it only keeps a few months of them.
 OVERTURE_CATALOG_URL = "https://stac.overturemaps.org/catalog.json"
+# The catalog has a rate limit, which building many packs at once can exceed, so this keeps
+# trying for a few minutes. The jitter keeps those builds from all trying again together.
+OVERTURE_CATALOG_RETRY = Retry(
+    total=6, backoff_factor=5, backoff_jitter=10, status_forcelist=(429, 500, 502, 503, 504))
 OVERTURE_BASE_PATH = "s3://overturemaps-us-west-2/release/{release}/theme=base"
 # Overture's ocean sometimes covers islands OSM maps, like Southeast Farallon Island in the
 # 2026-10-21.0 release, but its land still has them
@@ -359,9 +365,11 @@ def read_osm_waterbodies(pbf_path, bbox):
 
 def overture_base_path():
     """Path to the base theme of Overture's latest release, for read_osm_sea"""
-    response = requests.get(OVERTURE_CATALOG_URL, timeout=60)
-    response.raise_for_status()
-    return OVERTURE_BASE_PATH.format(release=response.json()["latest"])
+    with requests.Session() as session:
+        session.mount(OVERTURE_CATALOG_URL, HTTPAdapter(max_retries=OVERTURE_CATALOG_RETRY))
+        response = session.get(OVERTURE_CATALOG_URL, timeout=60)
+        response.raise_for_status()
+        return OVERTURE_BASE_PATH.format(release=response.json()["latest"])
 
 
 def read_overture(overture_path, kind, bbox, where, params):
