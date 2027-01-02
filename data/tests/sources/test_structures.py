@@ -249,6 +249,14 @@ def test_faults_from_file(tmp_path):
     assert faults[0]["geometry"] == {"type": "LineString", "coordinates": line}
 
 
+def test_faults_from_file_uses_ltype_for_files_without_labels(tmp_path):
+    path = tmp_path / "thrusts.shp"
+    write_shapefile(path, "LineString", [({"ID": 1}, [(0.0, 0.0), (1.0, 1.0)])])
+    faults = faults_from_file(path, ltype="thrust fault", upper_plate_side="left")
+    assert [(fault["properties"]["type"], fault["properties"]["dip_side"]) for fault in faults] == [
+        ("thrust", "left")]
+
+
 def test_faults_from_gems_file(tmp_path):
     path = tmp_path / "GM_ContactsAndFaults.shp"
     line = [(0.0, 0.0), (1.0, 1.0)]
@@ -276,6 +284,37 @@ def test_dips_from_file(tmp_path):
         path, label="Type", strike="AZIMUTH", pttypes={"flow banding": "foliation"})
     assert [(dip["properties"]["type"], dip["properties"]["strike"]) for dip in dips] == [
         ("bedding", 120), ("foliation", 120)]
+
+
+def test_dips_from_file_uses_pttype_for_files_without_labels(tmp_path):
+    path = tmp_path / "foliation.shp"
+    write_shapefile(path, "Point", [({"STRIKE": 120, "DIP": 30}, (0.0, 0.0))])
+    dips = dips_from_file(path, pttype="foliation")
+    assert [dip["properties"]["type"] for dip in dips] == ["foliation"]
+
+
+def test_dips_from_file_works_out_strike_from_other_fields(tmp_path):
+    path = tmp_path / "bedding.shp"
+    write_shapefile(path, "Point", [({"ANGLE": -105, "DIP": 25}, (0.0, 0.0))])
+    dips = dips_from_file(path, pttype="bedding", strike=lambda props: -90 - props["ANGLE"])
+    assert [dip["properties"]["strike"] for dip in dips] == [15]
+
+
+def test_dips_from_file_reads_numbers_stored_as_text(tmp_path):
+    path = tmp_path / "bedding.shp"
+    write_shapefile(path, "Point", [
+        ({"STRIKE": strike, "DIP": "60"}, (0.0, 0.0)) for strike in ("350", "", None, "?")])
+    dips = dips_from_file(path, pttype="bedding")
+    assert [(dip["properties"]["strike"], dip["properties"]["dip"]) for dip in dips] == [(350, 60)]
+
+
+def test_dips_from_file_ignores_points_without_locations(tmp_path):
+    path = tmp_path / "bedding.shp"
+    lowest = -1.7976931348623157e308
+    write_shapefile(path, "Point", [
+        ({"STRIKE": 120, "DIP": 30}, point) for point in ((1.0, 2.0), (lowest, lowest))])
+    dips = dips_from_file(path, pttype="bedding")
+    assert [dip["geometry"]["coordinates"] for dip in dips] == [(1.0, 2.0)]
 
 
 def test_faults_from_file_reads_layers_of_geodatabases(tmp_path):

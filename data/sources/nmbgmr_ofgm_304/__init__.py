@@ -5,6 +5,7 @@ Geologic Map Database of New Mexico, adapted from Geologic Map of New Mexico
 import os
 
 from util.rocks import process_usgs_source
+from util.rocks.structures import faults_from_gems_file, write_structures
 from util.proj import NAD83_NM_LAMBERT
 
 
@@ -30,4 +31,10 @@ def run():
         metadata_overrides_csv_path=os.path.join(
             os.path.dirname(os.path.realpath(__file__)), "overrides.csv"
         )
+    )
+    # These are all just "fault", so there aren't any triangles to put on one side or the other
+    write_structures(
+        "faults",
+        faults_from_gems_file("v108/newmexicogeologicmap.gdb", layer="ContactsAndFaults"),
+        NAD83_NM_LAMBERT
     )

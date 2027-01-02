@@ -4,6 +4,7 @@ Geologic map of Slate Range Crossing area, California
 
 import os
 
+from util.panamint import process_panamint_structures
 from util.rocks import process_usgs_source
 from util.proj import NAD83_UTM11_PROJ4
 
@@ -21,3 +22,4 @@ def run():
         ),
         lithology_from_description=True,
     )
+    process_panamint_structures("GS2341_JEA-SRC", NAD83_UTM11_PROJ4)

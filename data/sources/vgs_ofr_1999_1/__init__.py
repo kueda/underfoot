@@ -11,6 +11,7 @@ import os
 
 from util.proj import NAD83_VT_STATE_PLANE
 from util.rocks import process_usgs_source
+from util.rocks.structures import dips_from_file, faults_from_file, write_structures
 
 
 def run():
@@ -26,4 +27,31 @@ def run():
             "units.csv"
         ),
         lithology_from_description=True
+    )
+    write_structures(
+        "faults",
+        faults_from_file(
+            "JayPeak_Quad_Bedrock/Faults.shp",
+            ltype="thrust fault",
+            # Matches the triangles on all 8 on the published map
+            upper_plate_side="left"
+        ),
+        NAD83_VT_STATE_PLANE
+    )
+
+    # Strike follows the right-hand rule, according to the symbols on the published map. Points
+    # without labels here are fold hinges
+    write_structures(
+        "dips",
+        dips_from_file(
+            "JayPeak_Quad_Bedrock/Linear_Planar_Features.shp",
+            label="Linear_P_5",
+            strike="Linear_P_2",
+            dip="Linear_P_3",
+            pttypes={
+                "Crenulation Cleavage/Space Cleavage": "foliation",
+                "Fracture": "joint"
+            }
+        ),
+        NAD83_VT_STATE_PLANE
     )

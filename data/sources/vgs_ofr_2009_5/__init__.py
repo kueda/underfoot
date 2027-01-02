@@ -9,6 +9,7 @@ import os
 
 from util.proj import NAD83_VT_STATE_PLANE
 from util.rocks import process_usgs_source
+from util.rocks.structures import dips_from_file, faults_from_file, write_structures
 
 
 def cambrian_symbol(code):
@@ -30,4 +31,29 @@ def run():
             "units.csv"
         ),
         lithology_from_description=True
+    )
+    write_structures(
+        "faults",
+        [
+            *faults_from_file(
+                "Charlotte_Town_Rock/fault_thrust.shp",
+                ltype="thrust fault",
+                # Matches the triangles on the published map
+                upper_plate_side="left"
+            ),
+            # The published map calls these high angle faults
+            *faults_from_file("Charlotte_Town_Rock/fault_brittle.shp", ltype="fault")
+        ],
+        NAD83_VT_STATE_PLANE
+    )
+    # Strike follows the right-hand rule, according to the symbols on the published map.
+    # bedding_select.shp has the measurements of bedding on that map. bedding.shp has more, but
+    # many are on top of each other
+    write_structures(
+        "dips",
+        [
+            *dips_from_file("Charlotte_Town_Rock/bedding_select.shp", pttype="bedding"),
+            *dips_from_file("Charlotte_Town_Rock/foliation.shp", pttype="foliation")
+        ],
+        NAD83_VT_STATE_PLANE
     )

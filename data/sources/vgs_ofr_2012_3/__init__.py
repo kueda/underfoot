@@ -10,6 +10,21 @@ import os
 
 from util.proj import NAD83_VT_STATE_PLANE
 from util.rocks import process_usgs_source
+from util.rocks.structures import (
+    dips_from_file,
+    fault_from_ltype,
+    features_from_file,
+    write_structures,
+)
+
+
+def measurement(feature):
+    """Where a measurement is and what it is, regardless of what was measured"""
+    return (
+        tuple(round(coordinate) for coordinate in feature["geometry"]["coordinates"][:2]),
+        feature["properties"]["strike"],
+        feature["properties"]["dip"]
+    )
 
 
 def run():
@@ -26,3 +41,38 @@ def run():
         ),
         lithology_from_description=True
     )
+    write_structures(
+        "faults",
+        features_from_file(
+            "EssexJunction_Quad_Rock/Fault_thrust.shp",
+            lambda props: fault_from_ltype(
+                f"thrust fault, {props['Certainty'] or ''}",
+                # Matches the triangles on the published map
+                upper_plate_side="left"
+            )
+        ),
+        NAD83_VT_STATE_PLANE
+    )
+    dips = []
+    for name, pttype in (
+        ("bedding", "bedding"),
+        ("Planar1", "foliation"),
+        ("Planar2", "foliation"),
+        ("Planar3", "foliation"),
+        ("Planar4", "foliation")
+    ):
+        # Planar1 has many of the same measurements as bedding
+        measured = {measurement(feature) for feature in dips}
+        dips += [
+            feature
+            for feature in dips_from_file(
+                f"EssexJunction_Quad_Rock/{name}.shp",
+                pttype=pttype,
+                # Some of these are negative, but they all follow the right-hand rule, according
+                # to the symbols on the published map
+                strike=lambda props: props["strike"] % 360,
+                dip="dip"
+            )
+            if measurement(feature) not in measured
+        ]
+    write_structures("dips", dips, NAD83_VT_STATE_PLANE)

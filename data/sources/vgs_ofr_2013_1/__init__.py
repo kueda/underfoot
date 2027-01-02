@@ -9,6 +9,7 @@ import os
 
 from util.proj import NAD83_VT_STATE_PLANE
 from util.rocks import process_usgs_source
+from util.rocks.structures import dips_from_file, faults_from_file, write_structures
 
 
 def run():
@@ -24,4 +25,36 @@ def run():
             "units.csv"
         ),
         lithology_from_description=True
+    )
+    write_structures(
+        "faults",
+        [
+            *faults_from_file(
+                "Bristol_Quad_Bedrock/Faults_Thrust.shp",
+                ltype="thrust fault",
+                # Matches the triangles on the published map
+                upper_plate_side="left"
+            ),
+            *faults_from_file("Bristol_Quad_Bedrock/Faults_Normal.shp", ltype="normal fault")
+        ],
+        NAD83_VT_STATE_PLANE
+    )
+    # Strike follows the right-hand rule, according to the symbols on the published map
+    write_structures(
+        "dips",
+        [
+            feature
+            for name, pttype in (
+                ("bedding_this_study", "bedding"),
+                ("bedding_Smith_unpub", "bedding"),
+                ("S1_this_study", "foliation"),
+                ("S1_Tauvers_Dipietro", "foliation"),
+                ("S2_this_study", "foliation"),
+                ("S2_Smith_unpub", "foliation"),
+                ("S2_Tauvers_Dipietro", "foliation")
+            )
+            for feature in dips_from_file(
+                f"Bristol_Quad_Bedrock/{name}.shp", pttype=pttype, strike="strike", dip="dip")
+        ],
+        NAD83_VT_STATE_PLANE
     )

@@ -165,6 +165,9 @@ def features_from_file(path, attributes_for, layer=None):
             attributes = geometry and attributes_for(record["properties"])
             if not attributes:
                 continue
+            # Shapefiles can have points with no location, which are at the lowest number there is
+            if geometry["type"] == "Point" and min(geometry["coordinates"]) < -1e300:
+                continue
             is_multi = geometry["type"].startswith("Multi")
             for coordinates in geometry["coordinates"] if is_multi else [geometry["coordinates"]]:
                 features.append({
@@ -178,11 +181,13 @@ def features_from_file(path, attributes_for, layer=None):
     return features
 
 
-def faults_from_file(path, *, label="LTYPE", layer=None, **kwargs):
+def faults_from_file(path, *, label="LTYPE", ltype=None, layer=None, **kwargs):
     """GeoJSON features for the faults in a file of lines with labels like ALACARTE's in the
-    label field. Takes the same keyword arguments as fault_from_ltype"""
+    label field. If the file has nothing but one kind of fault and no labels, use ltype to say
+    what they are, e.g. "thrust fault". Takes the same keyword arguments as
+    fault_from_ltype"""
     return features_from_file(
-        path, lambda props: fault_from_ltype(props.get(label), **kwargs), layer)
+        path, lambda props: fault_from_ltype(ltype or props.get(label), **kwargs), layer)
 
 
 def faults_from_gems_file(path, *, label="Type", symbol="Symbol", layer=None, **kwargs):
@@ -202,20 +207,39 @@ def folds_from_file(path, *, label="LTYPE", layer=None):
     return features_from_file(path, lambda props: fold_from_ltype(props.get(label)), layer)
 
 
+def _number(value):
+    """Some sources store numbers as text. None if it isn't a number"""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def dips_from_file(
-    path, *, label="PTTYPE", strike="STRIKE", dip="DIP", pttypes=None, unknown_dip=None, layer=None
+    path,
+    *,
+    label="PTTYPE",
+    pttype=None,
+    strike="STRIKE",
+    dip="DIP",
+    pttypes=None,
+    unknown_dip=None,
+    layer=None
 ):
     """GeoJSON features for the measurements in a file of points. label, strike, and dip are
-    the names of fields. See process_alacarte_structures for what to check first, and for
-    pttypes and unknown_dip"""
+    the names of fields. If the source records something other than strike from 0 to 360, like
+    how far it rotated the symbol, strike can be a function that works out the strike from a
+    point's properties. If the file has nothing but one kind of measurement and no labels, use
+    pttype to say what they are, e.g. "foliation". See process_alacarte_structures for what to
+    check first, and for pttypes and unknown_dip"""
     pttypes = pttypes or {}
 
     def attributes_for(props):
-        pttype = (props.get(label) or "").strip()
+        point_type = pttype or (props.get(label) or "").strip()
         return dip_from_pttype(
-            pttypes.get(pttype, pttype),
-            props.get(strike),
-            None if props.get(dip) == unknown_dip else props.get(dip)
+            pttypes.get(point_type, point_type),
+            _number(strike(props) if callable(strike) else props.get(strike)),
+            None if props.get(dip) == unknown_dip else _number(props.get(dip))
         )
 
     return features_from_file(path, attributes_for, layer)
